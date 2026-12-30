@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Ceibo Store
+GenericName=Tienda de aplicaciones
+Comment=Busca, instala y actualiza programas de tu distro, Flatpak y más
+Exec=@EXEC@
+Icon=ceibo-store
+Terminal=false
+Categories=System;PackageManager;
+Keywords=tienda;apps;instalar;flatpak;paquetes;store;
+StartupWMClass=ceibo-store

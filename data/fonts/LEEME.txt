@@ -1,0 +1,3 @@
+Fuentes de respaldo: solo se cargan si el sistema no tiene letras para esa escritura.
+CeiboSansJP, CeiboSansSC y CeiboSansKR son recortes de Noto Sans CJK (Adobe y Google), con otro nombre.
+NotoSansDevanagari y NotoSansArabic son las originales del proyecto Noto. Todas usan la licencia SIL Open Font License 1.1 (OFL.txt).
