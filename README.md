@@ -89,7 +89,7 @@ Nada de esto toca el sistema: usan un HOME falso y distros aisladas dentro de `.
 
 ```sh
 .venv/bin/python tests/test_jobs.py          # también test_installers.py, test_catalog.py, test_filters.py y test_i18n.py
-.venv/bin/python tests/e2e.py local          # también flatpak, origins, ui, language y stress
+.venv/bin/python tests/e2e.py local          # también flatpak, origins, ui, language, filters, looks, sizes, huge y stress
 python3 tools/sandbox.py get debian
 python3 tools/sandbox.py run debian -- python3 /ceibo/tools/check_backend.py
 ```
