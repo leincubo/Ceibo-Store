@@ -1,0 +1,10 @@
+Ceibo Store: GPL 3 (archivo LICENSE).
+
+Componentes incluidos en la versión portátil y en la AppImage:
+- Qt y PySide6/Shiboken, de The Qt Company: LGPL 3 (LGPL-3.0.txt). Código: https://code.qt.io
+- pyte: LGPL 3. Código: https://github.com/selectel/pyte
+- Python: licencia PSF (python/lib/python3.13/LICENSE.txt). PyYAML y wcwidth: MIT.
+- Fuentes Noto y recortes «Ceibo Sans»: SIL Open Font License 1.1 (data/fonts/OFL.txt)
+- Paleta Catppuccin: MIT. https://github.com/catppuccin/palette
+- Arrancador de AppImage (type2-runtime): MIT. https://github.com/AppImage/type2-runtime
+- Bibliotecas xcb: ver los demás archivos de esta carpeta.

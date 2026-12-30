@@ -1,0 +1,14 @@
+#!/bin/sh
+# Lanzador: Python incluido (versión portátil), entorno propio o el del sistema, en ese orden.
+here=$(dirname "$(readlink -f "$0")")
+python="$here/python/bin/python3"
+if [ -x "$python" ] && "$python" -s -c 'import PySide6.QtCore' 2>/dev/null; then
+    # Los complementos de Qt del sistema no son compatibles con el Qt incluido.
+    unset PYTHONPATH PYTHONHOME QT_PLUGIN_PATH QML_IMPORT_PATH QML2_IMPORT_PATH
+else
+    python="$here/.venv/bin/python"
+    [ -x "$python" ] || python=python3
+fi
+# Variables de la AppImage: no deben llegar a los programas que se abran desde aquí.
+unset APPDIR APPIMAGE ARGV0 OWD
+cd "$here" && exec "$python" -s -m ceibo "$@"
