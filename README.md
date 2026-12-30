@@ -83,6 +83,17 @@ Para agregar un gestor: crea una clase en `backends/native.py` y súmala a `NATI
 
 `data/ceibo-store.png` es provisional: una foto encontrada en Internet, uso temporal hasta la v1.0.
 
+## Pruebas
+
+Nada de esto toca el sistema: usan un HOME falso y distros aisladas dentro de `.sandbox/`.
+
+```sh
+.venv/bin/python tests/test_jobs.py          # también test_installers.py, test_catalog.py, test_filters.py y test_i18n.py
+.venv/bin/python tests/e2e.py local          # también flatpak, origins, ui, language y stress
+python3 tools/sandbox.py get debian
+python3 tools/sandbox.py run debian -- python3 /ceibo/tools/check_backend.py
+```
+
 ## Licencia
 
 Ceibo Store es software libre con licencia GNU GPL versión 3 (`LICENSE`).
