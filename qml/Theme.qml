@@ -65,6 +65,11 @@ QtObject {
     readonly property color ceiboA: "#e0364a"
     readonly property color ceiboB: "#7d0f26"
 
+    // Aumento de toda la interfaz en ventanas enormes (4K u 8K sin escalado del escritorio). Lo calcula Main.qml.
+    property real zoom: 1
+    // En pantallas enormes las tarjetas también crecen, en vez de solo multiplicarse.
+    function stretch(width) { return Math.max(1, Math.min(2, width / 2600)) }
+
     readonly property int radius: mac ? 14 : 8
     readonly property int control: mac ? 16 : 4
     readonly property int title: mac ? 30 : 26

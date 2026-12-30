@@ -1,7 +1,7 @@
 import QtQuick
 
 PageBase {
-    maxWidth: 860
+    centered: true
     title: Theme.t("Ajustes")
     QtObject {
         id: shades
@@ -18,7 +18,9 @@ PageBase {
         // Colores de la vista previa: fondo, barra lateral y tarjetas.
         property var look: Theme.cat ? shades.cat(ceibo.flavor) : Theme.oled ? shades.oled : Theme.dark ? shades.dark : shades.light
         signal chosen()
-        width: 190; height: 146
+        width: Math.max(190, Math.min(440, Math.floor((parent.width - 42) / 4)))
+        readonly property real zoom: (width - 28) / 162
+        height: 56 + 90 * zoom
         radius: Theme.radius
         color: Theme.card
         border.width: on ? 2 : 1
@@ -32,8 +34,9 @@ PageBase {
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: choice.chosen() }
         Rectangle {
-            transform: Scale { origin.x: 81; xScale: Theme.rtl ? -1 : 1 }
-            anchors.horizontalCenter: parent.horizontalCenter; y: 14; width: 162; height: 90; radius: choice.macLook ? 9 : 4
+            transform: Scale { xScale: Theme.rtl ? -choice.zoom : choice.zoom; yScale: choice.zoom }
+            LayoutMirroring.enabled: false
+            x: Theme.rtl ? choice.width - 14 : 14; y: 14; width: 162; height: 90; radius: choice.macLook ? 9 : 4
             color: choice.look[0]
             border.color: Theme.line
             clip: true
@@ -51,7 +54,7 @@ PageBase {
                 }
             }
         }
-        T { text: choice.label; y: 114; anchors.horizontalCenter: parent.horizontalCenter; font.weight: choice.on ? Font.DemiBold : Font.Normal }
+        T { text: choice.label; y: choice.height - 32; anchors.horizontalCenter: parent.horizontalCenter; font.weight: choice.on ? Font.DemiBold : Font.Normal }
     }
     Section {
         title: Theme.t("Idioma")

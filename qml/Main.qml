@@ -20,7 +20,7 @@ ApplicationWindow {
     LayoutMirroring.enabled: Theme.rtl
     LayoutMirroring.childrenInherit: true
 
-    readonly property var files: ({ home: "HomePage", category: "CategoryPage", search: "SearchPage", app: "DetailPage", installed: "InstalledPage", updates: "UpdatesPage", lang: "LangPage", appimage: "FilePage", files: "FilePage", script: "ScriptPage", sources: "SourcesPage", settings: "SettingsPage" })
+    readonly property var files: ({ home: "HomePage", search: "SearchPage", app: "DetailPage", installed: "InstalledPage", updates: "UpdatesPage", lang: "LangPage", appimage: "FilePage", files: "FilePage", script: "ScriptPage", sources: "SourcesPage", settings: "SettingsPage" })
 
     function go(name, value) {
         if (name === page && JSON.stringify(value || {}) === JSON.stringify(arg || {})) return
@@ -30,7 +30,7 @@ ApplicationWindow {
     }
     function open(name, value) { arg = value || {}; page = name; load() }
     function load() {
-        var props = page === "category" || page === "lang" ? { arg: arg } : page === "appimage" || page === "files" ? { arg: { mode: page } } : {}
+        var props = page === "lang" ? { arg: arg } : page === "appimage" || page === "files" ? { arg: { mode: page } } : {}
         view.setSource(files[page] + ".qml", props)
     }
     function here() { return { page: page, arg: arg, query: ceibo.query } }
@@ -55,94 +55,103 @@ ApplicationWindow {
     readonly property bool canMove: !term.visible && !ceibo.needsLanguage
     Shortcut { sequences: ["Alt+Left", "Back"]; enabled: win.canMove; onActivated: win.back() }
     Shortcut { sequences: ["Alt+Right", "Forward"]; enabled: win.canMove; onActivated: win.forward() }
-    // Botones laterales del mouse. Solo acepta esos dos: el resto pasa a lo que haya debajo.
-    MouseArea {
-        anchors.fill: parent
-        z: 45
-        enabled: win.canMove
-        acceptedButtons: Qt.BackButton | Qt.ForwardButton
-        onPressed: (e) => e.button === Qt.BackButton ? win.back() : win.forward()
-    }
+    Binding { target: Theme; property: "zoom"; value: Math.max(1, Math.min(win.width / 2560, win.height / 1440)) }
 
-    // Barra superior (Windows) y navegación
-    Rectangle {
-        id: top
-        width: parent.width; height: Theme.mac ? 0 : 56
-        color: Theme.bg
-        Image { visible: !Theme.mac; anchors.left: parent.left; anchors.leftMargin: 20; source: Theme.logo; sourceSize: Qt.size(width * 2, height * 2); mipmap: true; width: 26; height: 26; anchors.verticalCenter: parent.verticalCenter }
-        T { visible: !Theme.mac; anchors.left: parent.left; anchors.leftMargin: 56; text: "Ceibo Store"; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
-    }
-    Rectangle {
-        id: side
-        anchors.left: parent.left
-        y: top.height
-        width: Theme.mac ? 236 : 76
-        height: parent.height - top.height - dock.height
-        color: Theme.side
-        Rectangle { visible: Theme.mac; anchors.right: parent.right; width: 1; height: parent.height; color: Theme.line }
-        Row {
-            visible: Theme.mac
-            anchors.left: parent.left; anchors.leftMargin: 18; y: 18; spacing: 10
-            Image { source: Theme.logo; sourceSize: Qt.size(width * 2, height * 2); mipmap: true; width: 28; height: 28 }
-            T { text: "Ceibo Store"; font.pixelSize: 16; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+    // Todo lo que se ve, salvo los diálogos. Se dibuja a tamaño normal y se agranda entero si la ventana es enorme.
+    Item {
+        id: stage
+        width: win.width / Theme.zoom; height: win.height / Theme.zoom
+        scale: Theme.zoom
+        transformOrigin: Item.TopLeft
+        // Botones laterales del mouse. Solo acepta esos dos: el resto pasa a lo que haya debajo.
+        MouseArea {
+            anchors.fill: parent
+            z: 45
+            enabled: win.canMove
+            acceptedButtons: Qt.BackButton | Qt.ForwardButton
+            onPressed: (e) => e.button === Qt.BackButton ? win.back() : win.forward()
         }
-        Flickable {
-            anchors { fill: parent; topMargin: Theme.mac ? 112 : 4; bottomMargin: 8 }
-            contentWidth: width
-            contentHeight: menu.height
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            Column {
-                id: menu
-                readonly property int start: Theme.mac ? 10 : 5
-                anchors.left: parent.left; anchors.leftMargin: start
-                width: side.width - start * 2
-                spacing: Theme.mac ? 2 : 1
-                component Head: T { visible: Theme.mac; width: parent.width; rightPadding: 10; soft: true; font.pixelSize: 11; font.weight: Font.DemiBold; leftPadding: 10; topPadding: 14; bottomPadding: 4 }
-                NavItem { glyph: "home"; label: Theme.t("Explorar"); current: win.page === "home"; onChosen: win.go("home") }
-                NavItem { glyph: "apps"; label: Theme.t("Instaladas"); current: win.page === "installed"; onChosen: win.go("installed") }
-                NavItem { glyph: "update"; label: Theme.t("Actualizaciones"); shortLabel: Theme.t("Actualizar"); badge: ceibo.updates.length; current: win.page === "updates"; onChosen: win.go("updates") }
-                Head { text: Theme.t("INSTALAR POR TU CUENTA") }
-                NavItem { glyph: "box"; label: "AppImage"; current: win.page === "appimage"; onChosen: win.go("appimage") }
-                NavItem { glyph: "file"; label: Theme.t("Instalar programas"); shortLabel: Theme.t("Archivos"); current: win.page === "files"; onChosen: win.go("files") }
-                NavItem { glyph: "terminal"; label: Theme.t("Script web"); current: win.page === "script"; onChosen: win.go("script") }
-                Head { text: Theme.t("GESTOR DE PAQUETES") }
-                NavItem { glyph: "code"; label: Theme.t("Lenguajes"); trailing: win.langsOpen ? "down" : "right"; current: win.page === "lang" && (!Theme.mac || !win.arg.id); onChosen: Theme.mac ? win.langsOpen = !win.langsOpen : win.go("lang", {}) }
-                Repeater {
-                    model: Theme.mac && win.langsOpen ? ceibo.languages : []
-                    NavItem { required property var modelData; label: modelData.name; current: win.page === "lang" && win.arg.id === modelData.id; onChosen: win.go("lang", modelData) }
+
+        // Barra superior (Windows) y navegación
+        Rectangle {
+            id: top
+            width: parent.width; height: Theme.mac ? 0 : 56
+            color: Theme.bg
+            Image { visible: !Theme.mac; anchors.left: parent.left; anchors.leftMargin: 20; source: Theme.logo; sourceSize: Qt.size(width * 2, height * 2); mipmap: true; width: 26; height: 26; anchors.verticalCenter: parent.verticalCenter }
+            T { visible: !Theme.mac; anchors.left: parent.left; anchors.leftMargin: 56; text: "Ceibo Store"; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+        }
+        Rectangle {
+            id: side
+            anchors.left: parent.left
+            y: top.height
+            width: Theme.mac ? 236 : 76
+            height: parent.height - top.height - dock.height
+            color: Theme.side
+            Rectangle { visible: Theme.mac; anchors.right: parent.right; width: 1; height: parent.height; color: Theme.line }
+            Row {
+                visible: Theme.mac
+                anchors.left: parent.left; anchors.leftMargin: 18; y: 18; spacing: 10
+                Image { source: Theme.logo; sourceSize: Qt.size(width * 2, height * 2); mipmap: true; width: 28; height: 28 }
+                T { text: "Ceibo Store"; font.pixelSize: 16; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+            }
+            Flickable {
+                anchors { fill: parent; topMargin: Theme.mac ? 112 : 4; bottomMargin: 8 }
+                contentWidth: width
+                contentHeight: menu.height
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Column {
+                    id: menu
+                    readonly property int start: Theme.mac ? 10 : 5
+                    anchors.left: parent.left; anchors.leftMargin: start
+                    width: side.width - start * 2
+                    spacing: Theme.mac ? 2 : 1
+                    component Head: T { visible: Theme.mac; width: parent.width; rightPadding: 10; soft: true; font.pixelSize: 11; font.weight: Font.DemiBold; leftPadding: 10; topPadding: 14; bottomPadding: 4 }
+                    NavItem { glyph: "home"; label: Theme.t("Explorar"); current: win.page === "home"; onChosen: win.go("home") }
+                    NavItem { glyph: "apps"; label: Theme.t("Instaladas"); current: win.page === "installed"; onChosen: win.go("installed") }
+                    NavItem { glyph: "update"; label: Theme.t("Actualizaciones"); shortLabel: Theme.t("Actualizar"); badge: ceibo.updates.length; current: win.page === "updates"; onChosen: win.go("updates") }
+                    Head { text: Theme.t("INSTALAR POR TU CUENTA") }
+                    NavItem { glyph: "box"; label: "AppImage"; current: win.page === "appimage"; onChosen: win.go("appimage") }
+                    NavItem { glyph: "file"; label: Theme.t("Instalar programas"); shortLabel: Theme.t("Archivos"); current: win.page === "files"; onChosen: win.go("files") }
+                    NavItem { glyph: "terminal"; label: Theme.t("Script web"); current: win.page === "script"; onChosen: win.go("script") }
+                    Head { text: Theme.t("GESTOR DE PAQUETES") }
+                    NavItem { glyph: "code"; label: Theme.t("Lenguajes"); trailing: win.langsOpen ? "down" : "right"; current: win.page === "lang" && (!Theme.mac || !win.arg.id); onChosen: Theme.mac ? win.langsOpen = !win.langsOpen : win.go("lang", {}) }
+                    Repeater {
+                        model: Theme.mac && win.langsOpen ? ceibo.languages : []
+                        NavItem { required property var modelData; label: modelData.name; current: win.page === "lang" && win.arg.id === modelData.id; onChosen: win.go("lang", modelData) }
+                    }
+                    Head { text: Theme.t("CONFIGURACIÓN") }
+                    NavItem { glyph: "sources"; label: Theme.t("Orígenes"); current: win.page === "sources"; onChosen: win.go("sources") }
+                    NavItem { glyph: "settings"; label: Theme.t("Ajustes"); current: win.page === "settings"; onChosen: win.go("settings") }
                 }
-                Head { text: Theme.t("CONFIGURACIÓN") }
-                NavItem { glyph: "sources"; label: Theme.t("Orígenes"); current: win.page === "sources"; onChosen: win.go("sources") }
-                NavItem { glyph: "settings"; label: Theme.t("Ajustes"); current: win.page === "settings"; onChosen: win.go("settings") }
             }
         }
-    }
-    Field {
-        id: search
-        glyph: "search"
-        placeholderText: Theme.t("Buscar apps")
-        anchors.left: parent.left; anchors.leftMargin: Theme.mac ? 14 : Math.max(180, (win.width - width) / 2)
-        y: Theme.mac ? 62 : 10
-        width: Theme.mac ? 208 : Math.min(460, win.width - 360)
-        onTextEdited: win.typed(text)
-        onPressed: win.resume()
-        onAccepted: win.resume()
-        Keys.onEscapePressed: { text = ""; win.typed("") }
-    }
-    Rectangle {
-        anchors { left: side.right; right: parent.right }
-        y: top.height
-        height: side.height
-        color: Theme.page
-        radius: Theme.mac ? 0 : 8
-        Btn { id: backBtn; visible: win.trail.length > 0 && ["app", "category"].indexOf(win.page) >= 0; anchors.left: parent.left; anchors.leftMargin: Theme.pad - 10; y: 12; flatLook: true; glyph: "back"; text: Theme.t("Volver"); onClicked: win.back() }
-        Loader { id: view; anchors.fill: parent; anchors.topMargin: backBtn.visible ? 40 : 0 }
-    }
-    JobDock { id: dock; width: parent.width; anchors.bottom: parent.bottom; onTerminal: (job) => term.show(job) }
-    TerminalView { id: term }
+        Field {
+            id: search
+            glyph: "search"
+            placeholderText: Theme.t("Buscar apps")
+            anchors.left: parent.left; anchors.leftMargin: Theme.mac ? 14 : Math.max(180, (stage.width - width) / 2)
+            y: Theme.mac ? 62 : 10
+            width: Theme.mac ? 208 : Math.min(460, stage.width - 360)
+            onTextEdited: win.typed(text)
+            onPressed: win.resume()
+            onAccepted: win.resume()
+            Keys.onEscapePressed: { text = ""; win.typed("") }
+        }
+        Rectangle {
+            anchors { left: side.right; right: parent.right }
+            y: top.height
+            height: side.height
+            color: Theme.page
+            radius: Theme.mac ? 0 : 8
+            Btn { id: backBtn; visible: win.trail.length > 0 && win.page === "app"; anchors.left: parent.left; anchors.leftMargin: Theme.pad - 10 + (view.item && view.item.offset || 0); y: 12; flatLook: true; glyph: "back"; text: Theme.t("Volver"); onClicked: win.back() }
+            Loader { id: view; anchors.fill: parent; anchors.topMargin: backBtn.visible ? 40 : 0 }
+        }
+        JobDock { id: dock; width: parent.width; anchors.bottom: parent.bottom; onTerminal: (job) => term.show(job) }
+        TerminalView { id: term }
 
-    LanguageScreen { anchors.fill: parent; z: 40; visible: ceibo.needsLanguage }
+        LanguageScreen { anchors.fill: parent; z: 40; visible: ceibo.needsLanguage }
+    }
 
     // Elegir origen
     Dialog1 {
@@ -234,6 +243,8 @@ ApplicationWindow {
     }
     Rectangle {
         id: note
+        scale: Theme.zoom
+        transformOrigin: Item.Top
         property bool bad: false
         visible: opacity > 0
         opacity: 0

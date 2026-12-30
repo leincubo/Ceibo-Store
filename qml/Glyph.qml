@@ -27,7 +27,7 @@ Item {
         anchors.fill: parent
         mirror: Theme.rtl && ["back", "right"].indexOf(root.name) >= 0
         readonly property string path: root.paths[root.name] || ""
-        sourceSize: Qt.size(root.size * 2, root.size * 2)
+        sourceSize: Qt.size(root.size * 2 * Theme.zoom, root.size * 2 * Theme.zoom)
         source: path ? "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='" + path + "' fill='none' stroke='%23" + String(root.color).slice(-6) + "' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/></svg>" : ""
     }
 }

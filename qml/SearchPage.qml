@@ -22,10 +22,9 @@ PageBase {
         text: page.open ? Theme.t("Ocultar paquetes técnicos (%1)", page.extra.length) : Theme.t("Mostrar paquetes técnicos (%1)", page.extra.length)
         onClicked: page.open = !page.open
     }
-    Column {
+    Cells {
         visible: page.open
-        width: parent.width
-        spacing: 8
+        count: page.extra.length
         Repeater {
             model: page.open ? page.extra : []
             Row1 {

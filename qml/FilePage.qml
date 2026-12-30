@@ -6,7 +6,7 @@ PageBase {
     property var arg: ({})
     readonly property bool image: arg.mode === "appimage"
     readonly property var file: ceibo.file
-    maxWidth: 860
+    centered: true
     title: image ? Theme.t("Instalador de AppImages") : Theme.t("Instalar programas")
     subtitle: image ? Theme.t("Instala una AppImage: Ceibo la guarda en ~/Applications, le da permiso y la agrega a tu menú de aplicaciones.")
                     : Theme.t("Abre paquetes .deb y .rpm, programas comprimidos (.tar.gz, .tar.xz, .tar.zst…) o código fuente para compilar.")

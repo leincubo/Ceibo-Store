@@ -6,7 +6,7 @@ PageBase {
     function reload() { rows = ceibo.sourceList() }
     Component.onCompleted: reload()
     Connections { target: ceibo; function onSourcesChanged() { page.reload() } }
-    maxWidth: 860
+    centered: true
     title: Theme.t("Orígenes")
     subtitle: ceibo.distroNote || Theme.t("De dónde salen las apps. Los gestores que falten se instalan solo cuando los uses.")
     Repeater {
@@ -22,7 +22,7 @@ PageBase {
                 text: group.modelData.id === "community" ? Theme.t("Mantenidos por la comunidad. Algunos paquetes podrían traer virus.") : Theme.t("Pensado para Bedrock Linux, donde conviven varias distros.")
                 soft: true; width: parent.width; wrapMode: Text.WordWrap
             }
-            Repeater {
+            Cells { count: group.mine.length; Repeater {
                 model: group.mine
                 Row1 {
                     id: line
@@ -32,7 +32,7 @@ PageBase {
                     opacity: modelData.locked ? 0.55 : 1
                     Toggle { label: line.modelData.name; checked: line.modelData.enabled; enabled: !line.modelData.locked; onToggled: (on) => ceibo.toggleSource(line.modelData.id, on) }
                 }
-            }
+            } }
         }
     }
 }

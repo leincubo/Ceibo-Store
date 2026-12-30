@@ -14,6 +14,8 @@ Popup {
     modal: true
     focus: true
     padding: 0
+    scale: Theme.zoom
+    transformOrigin: Popup.TopLeft      // Qt centra contando ya el aumento
     closePolicy: Popup.CloseOnPressOutside
     Overlay.modal: Rectangle { color: "#80000000" }
     background: Rectangle { radius: Theme.mac ? 12 : 8; color: Theme.screen; border.color: "#3a3d45" }

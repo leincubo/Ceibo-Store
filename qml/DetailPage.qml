@@ -3,6 +3,11 @@ import QtQuick.Controls.Basic
 
 PageBase {
     id: page
+    centered: true
+    minWidth: 1280
+    maxWidth: 2400
+    readonly property int shotHeight: Math.max(260, Math.min(480, inner / 4.5))
+    readonly property bool wide: inner > 1240
     readonly property var app: ceibo.app
     readonly property var origins: app.origins || []
     readonly property var owned: origins.filter(function(o) { return o.installed })
@@ -58,7 +63,7 @@ PageBase {
     }
     ListView {
         width: parent.width
-        height: 260
+        height: page.shotHeight
         visible: count > 0
         orientation: ListView.Horizontal
         spacing: 12
@@ -66,44 +71,55 @@ PageBase {
         model: page.app.shots || []
         delegate: Rectangle {
             required property string modelData
-            height: 260
-            width: shot.status === Image.Ready ? Math.max(140, shot.implicitWidth * 260 / shot.implicitHeight) : 400
+            height: page.shotHeight
+            width: shot.status === Image.Ready ? Math.max(140, shot.implicitWidth * height / shot.implicitHeight) : 400
             radius: 10
             color: Theme.card
-            Image { id: shot; anchors.fill: parent; source: parent.modelData; asynchronous: true; fillMode: Image.PreserveAspectFit; sourceSize.height: 520 }
+            Image { id: shot; anchors.fill: parent; source: parent.modelData; asynchronous: true; fillMode: Image.PreserveAspectFit; sourceSize.height: 960 }
         }
     }
-    Section {
-        title: Theme.t("Descripción")
-        Text {
-            anchors.left: parent.left
-            width: Math.min(parent.width, 820)
-            text: page.app.desc || ""
-            textFormat: Text.RichText
-            wrapMode: Text.WordWrap
-            color: Theme.text
-            font.family: Theme.font
-            font.pixelSize: 14
-            lineHeight: 1.2
-        }
-    }
-    Section {
-        title: Theme.t("Dónde está disponible")
-        Repeater {
-            model: page.origins
-            Row1 {
-                required property var modelData
-                showIcon: false
-                name: modelData.label
-                detail: modelData.pkg + (modelData.version ? "  ·  " + modelData.version : "") + (modelData.repo ? "  ·  " + modelData.repo : "")
-                tag: modelData.installed ? Theme.t("Instalado") : modelData.community ? Theme.t("Comunidad") : ""
+    Grid {
+        id: about
+        width: parent.width
+        columns: page.wide ? 2 : 1
+        columnSpacing: 48; rowSpacing: 22
+        Section {
+            width: page.wide ? about.width * 0.6 - 48 : about.width
+            title: Theme.t("Descripción")
+            Text {
+                anchors.left: parent.left
+                width: page.wide ? parent.width : Math.min(parent.width, 820)
+                text: page.app.desc || ""
+                textFormat: Text.RichText
+                wrapMode: Text.WordWrap
+                color: Theme.text
+                font.family: Theme.font
+                font.pixelSize: 14
+                lineHeight: 1.2
             }
         }
-    }
-    Section {
-        title: Theme.t("Información")
-        visible: (page.app.home || page.app.license || "") !== ""
-        T { visible: (page.app.license || "") !== ""; text: Theme.t("Licencia: %1", page.app.license || ""); soft: true; width: parent.width }
-        Btn { anchors.left: parent.left; visible: (page.app.home || "") !== ""; text: Theme.t("Página web"); onClicked: ceibo.openUrl(page.app.home) }
+        Column {
+            width: page.wide ? about.width * 0.4 : about.width
+            spacing: 22
+            Section {
+                title: Theme.t("Dónde está disponible")
+                Repeater {
+                    model: page.origins
+                    Row1 {
+                        required property var modelData
+                        showIcon: false
+                        name: modelData.label
+                        detail: modelData.pkg + (modelData.version ? "  ·  " + modelData.version : "") + (modelData.repo ? "  ·  " + modelData.repo : "")
+                        tag: modelData.installed ? Theme.t("Instalado") : modelData.community ? Theme.t("Comunidad") : ""
+                    }
+                }
+            }
+            Section {
+                title: Theme.t("Información")
+                visible: (page.app.home || page.app.license || "") !== ""
+                T { visible: (page.app.license || "") !== ""; text: Theme.t("Licencia: %1", page.app.license || ""); soft: true; width: parent.width }
+                Btn { anchors.left: parent.left; visible: (page.app.home || "") !== ""; text: Theme.t("Página web"); onClicked: ceibo.openUrl(page.app.home) }
+            }
+        }
     }
 }

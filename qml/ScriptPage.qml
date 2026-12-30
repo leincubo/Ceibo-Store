@@ -4,7 +4,7 @@ import QtQuick.Controls.Basic
 PageBase {
     id: page
     readonly property var info: ceibo.script
-    maxWidth: 860
+    centered: true
     title: Theme.t("Script web")
     subtitle: Theme.t("Pega el link de un instalador o el comando completo. Ceibo lo completa, lo descarga y te lo muestra antes de ejecutarlo.")
     Component.onDestruction: ceibo.closeScript()

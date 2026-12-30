@@ -28,17 +28,22 @@ Item {
         }
     }
     T { visible: !page.view.rows.length && (filters.active || filter.text !== ""); text: Theme.t("Nada coincide con estos filtros."); soft: true; anchors { left: bar.left; right: bar.right; top: bar.bottom; topMargin: 20 } }
-    ListView {
+    GridView {
+        id: grid
+        // Tantas columnas como quepan; con pocas apps se reparten el ancho.
+        readonly property int room: width - Theme.pad * 2 + 10
+        readonly property int columns: Math.max(1, Math.min(count, Math.floor(room / (520 * Theme.stretch(room) + 10))))
+        cellWidth: Math.floor(room / columns)
+        cellHeight: 72
         anchors { left: parent.left; right: parent.right; top: bar.bottom; bottom: parent.bottom; topMargin: 16 }
-        leftMargin: Theme.pad; rightMargin: Theme.pad; bottomMargin: Theme.pad
+        leftMargin: Theme.pad; rightMargin: Theme.pad - 10; bottomMargin: Theme.pad
         clip: true
-        spacing: 8
         model: page.view.rows
         ScrollBar.vertical: ScrollBar { }
         delegate: Row1 {
             id: line
             required property var modelData
-            width: ListView.view.width - Theme.pad * 2
+            width: grid.cellWidth - 10
             icons: modelData.icons; name: modelData.name; tag: modelData.label
             detail: [modelData.version, modelData.summary].filter(Boolean).join("  ·  ")
             link: modelData.type === "pkg"

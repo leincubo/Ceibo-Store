@@ -17,7 +17,7 @@ from . import __version__
 from .backends.deps import Missing
 from .backends.langs import LANGS, WARNING as LANG_WARNING
 from .core import filters, i18n, images
-from .core.catalog import CATEGORIES, Catalog
+from .core.catalog import Catalog
 from .core.i18n import _, tr
 from .core.jobs import Job, JobQueue
 from .core.sources import Sources
@@ -320,17 +320,10 @@ class Controller(QObject):
             if key == "technical":
                 self.installedChanged.emit()
 
-    # ----- portada y categorías -----
+    # ----- portada -----
     @Slot(result="QVariantList")
     def home(self):
-        return [{"title": _(t), "apps": self._cards([k for k in keys if self._visible(k)][:18])} for t, keys in self._home]
-
-    categories = Property("QVariantList", lambda s: [{"id": c[0], "name": _(c[1])} for c in CATEGORIES],
-                          notify=languageChanged)
-
-    @Slot(str, result="QVariantList")
-    def category(self, cid):
-        return self._cards([k for k in self.catalog.category(cid) if self._visible(k)])
+        return [{"title": _(t), "apps": self._cards([k for k in keys if self._visible(k)][:24])} for t, keys in self._home]
 
     # ----- búsqueda -----
     searching = Property(bool, lambda s: s._searching, notify=resultsChanged)
@@ -339,18 +332,13 @@ class Controller(QObject):
     extraResults = Property("QVariantList", lambda s: s._cards(s._extra), notify=resultsChanged)
 
     # ----- filtros -----
-    @staticmethod
-    def _cats(app):
-        return [cid for cid, _name, wanted in CATEGORIES if wanted & set(app["cats"])]
-
     def _picks(self, page, rows):
         names = {b.id: b.name for b in self.sources.items.values()} | {r["backend"]: r["label"] for r in rows if "label" in r}
         states = [("installed", _("Instaladas")), ("available", _("Sin instalar")), ("pending", _("Con actualización"))]
         kinds = [("app", _("Aplicaciones")), ("lang", _("Lenguajes")), ("system", _("Sistema"))]
         fields = {"source": (_("Gestor"), sorted(names.items(), key=lambda n: n[1].lower())), "kind": (_("Tipo"), kinds),
-                  "state": (_("Estado"), states[:2] if page == "search" else states[2:]),
-                  "category": (_("Categoría"), [(c[0], _(c[1])) for c in CATEGORIES])}
-        use = ("source", "state", "category") if page != "updates" else ("source", "kind")
+                  "state": (_("Estado"), states[:2] if page == "search" else states[2:])}
+        use = ("source", "state") if page != "updates" else ("source", "kind")
         sorts = [("za", _("Nombre (Z–A)")), ("source", _("Gestor"))]
         if page == "search":
             sorts = [("az", _("Nombre (A–Z)")), sorts[0]]
@@ -398,7 +386,7 @@ class Controller(QObject):
                 # «Flatpak» + «Instaladas» quiere decir instaladas desde Flatpak.
                 source = own if chosen.get("state") == "installed" else origins
                 self._found.append({"key": key, "name": app["name"], "app": app["app"], "facets": {
-                    "source": source, "state": ["installed" if own else "available"], "category": self._cats(app)}})
+                    "source": source, "state": ["installed" if own else "available"]}})
         rows = filters.apply(self._found, chosen)
         self._results = [r["key"] for r in rows if r["app"]][:60]
         self._extra = [r["key"] for r in rows if not r["app"]][:60]
@@ -593,7 +581,7 @@ class Controller(QObject):
             summary = self.sources.items[bid]._names or {}
             self.catalog.apps[plain] = {
                 "key": plain, "id": "", "name": pkg, "summary": (summary.get(pkg) or ["", "", ""])[2], "desc": "", "dev": "",
-                "home": "", "license": "", "cats": [], "words": "", "shots": [], "icons": [], "app": False,
+                "home": "", "license": "", "words": "", "shots": [], "icons": [], "app": False,
                 "origins": {bid: {"pkg": pkg, "version": "", "repo": "", "summary": ""}}}
         return plain
 
@@ -608,7 +596,7 @@ class Controller(QObject):
                     app = self.catalog.apps[self._find(bid, pkg)]
                     is_app = app["app"] or backend.kind != "system"
                     if (is_app or self.technical) and (text in app["name"].lower() or text in pkg.lower()):
-                        rows.append({"facets": {"source": [bid], "category": self._cats(app),
+                        rows.append({"facets": {"source": [bid],
                                                 "state": ["pending"] if (bid, pkg) in pending else []}, "type": "pkg", "key": app["key"], "backend": bid, "name": app["name"], "pkg": pkg,
                                      "version": version, "summary": app["summary"], "icons": self._icons(app),
                                      "label": backend.name})

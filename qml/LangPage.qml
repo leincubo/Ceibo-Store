@@ -12,7 +12,7 @@ PageBase {
     Grid {
         visible: page.list
         width: parent.width
-        columns: Math.max(1, Math.floor(width / 330))
+        columns: Math.max(1, Math.min(ceibo.languages.length, Math.floor(width / (330 * Theme.stretch(width)))))
         spacing: 14
         Repeater {
             model: page.list ? ceibo.languages : []
@@ -38,7 +38,7 @@ PageBase {
     Section {
         title: Theme.t("Resultados")
         visible: !page.list && page.lang.results.length > 0
-        Repeater {
+        Cells { count: page.lang.results ? page.lang.results.length : 1; Repeater {
             model: page.list ? [] : page.lang.results
             Row1 {
                 required property var modelData
@@ -46,12 +46,12 @@ PageBase {
                 name: modelData.title; tag: modelData.version; detail: modelData.summary || modelData.name
                 Btn { text: modelData.installed ? Theme.t("Instalado") : Theme.t("Instalar"); enabled: !modelData.installed; onClicked: ceibo.langAction("install", modelData.name) }
             }
-        }
+        } }
     }
     Section {
         title: Theme.t("Instalado")
         visible: !page.list && page.lang.installed.length > 0
-        Repeater {
+        Cells { count: page.lang.installed ? page.lang.installed.length : 1; Repeater {
             model: page.list ? [] : page.lang.installed
             Row1 {
                 required property var modelData
@@ -59,6 +59,6 @@ PageBase {
                 name: modelData.name; detail: modelData.version
                 Btn { danger: true; glyph: "trash"; text: Theme.t("Quitar"); onClicked: win.confirmRemove(modelData.name, function() { ceibo.langAction("remove", modelData.name) }) }
             }
-        }
+        } }
     }
 }

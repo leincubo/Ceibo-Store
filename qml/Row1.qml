@@ -11,7 +11,7 @@ Rectangle {
     property bool link: false
     signal opened()
     default property alias actions: buttons.data
-    width: parent ? parent.width : 0
+    width: parent ? parent.cell || parent.width : 0       // dentro de Cells, el ancho de la columna
     implicitHeight: 64
     radius: Theme.radius
     color: hover.hovered && link ? Theme.cardHover : Theme.card

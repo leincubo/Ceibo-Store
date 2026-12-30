@@ -32,7 +32,7 @@ Item {
         anchors.fill: parent
         asynchronous: true
         source: root.icons && root.index < root.icons.length ? root.icons[root.index] : ""
-        sourceSize: Qt.size(root.size * 2, root.size * 2)
+        sourceSize: Qt.size(root.size * 2 * Theme.zoom, root.size * 2 * Theme.zoom)
         fillMode: Image.PreserveAspectFit
         mipmap: true
         onStatusChanged: if (status === Image.Error && root.index < root.icons.length) Qt.callLater(function() { root.index++ })

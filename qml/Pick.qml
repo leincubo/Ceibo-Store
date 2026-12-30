@@ -22,6 +22,8 @@ Btn {
         width: 250
         height: Math.min(list.contentHeight + 12, 340)
         padding: 6
+        scale: Theme.zoom
+        transformOrigin: Popup.TopLeft
         margins: 8
         focus: true
         background: Rectangle { radius: Theme.mac ? 12 : 6; color: Theme.popup; border.width: 1; border.color: Theme.line }

@@ -7,8 +7,12 @@ Flickable {
     property string subtitle: ""
     property alias actions: actionRow.data
     default property alias content: body.data
-    property int maxWidth: 1280
-    readonly property int inner: Math.min(width - Theme.pad * 2, maxWidth)
+    // Las listas usan todo el ancho; los formularios y las fichas van centrados y crecen con la ventana.
+    property bool centered: false
+    property int minWidth: 860
+    property int maxWidth: 1800
+    readonly property int inner: centered ? Math.min(width - Theme.pad * 2, Math.max(minWidth, Math.min(maxWidth, width * 0.6))) : width - Theme.pad * 2
+    readonly property int offset: Math.max(0, Math.floor((width - inner) / 2) - Theme.pad)
     contentWidth: width
     contentHeight: column.height + Theme.pad * 2
     boundsBehavior: Flickable.StopAtBounds
@@ -16,7 +20,7 @@ Flickable {
     ScrollBar.vertical: ScrollBar { }
     Column {
         id: column
-        anchors.left: parent.left; anchors.leftMargin: Theme.pad
+        anchors.left: parent.left; anchors.leftMargin: Theme.pad + root.offset
         y: Theme.pad - 8
         width: root.inner
         spacing: 22

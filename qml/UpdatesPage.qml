@@ -39,7 +39,7 @@ PageBase {
     Section {
         title: Theme.t("Aplicaciones")
         visible: page.apps.length > 0
-        Repeater { model: page.apps; Loader { required property var modelData; width: parent.width; sourceComponent: line; onLoaded: item.u = modelData } }
+        Cells { count: page.apps.length; Repeater { model: page.apps; Loader { required property var modelData; width: parent ? parent.cell : 0; sourceComponent: line; onLoaded: item.u = modelData } } }
     }
     Section {
         title: Theme.t("Sistema")
@@ -50,6 +50,6 @@ PageBase {
             detail: Theme.t("%1 paquetes: %2", page.system.length, page.system.slice(0, 6).map(function(u) { return u.name }).join(", ") + (page.system.length > 6 ? "…" : ""))
             Btn { visible: !page.narrowed; text: page.open ? Theme.t("Ocultar") : Theme.t("Ver"); onClicked: page.open = !page.open }
         }
-        Repeater { model: page.open || page.narrowed ? page.system : []; Loader { required property var modelData; width: parent.width; sourceComponent: line; onLoaded: item.u = modelData } }
+        Cells { visible: page.open || page.narrowed; count: page.system.length; Repeater { model: page.open || page.narrowed ? page.system : []; Loader { required property var modelData; width: parent ? parent.cell : 0; sourceComponent: line; onLoaded: item.u = modelData } } }
     }
 }
