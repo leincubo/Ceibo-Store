@@ -92,9 +92,7 @@ python3 tools/sandbox.py run debian -- python3 /ceibo/tools/check_backend.py
 
 ## Logo
 
-`data/ceibo-store.png` es provisional: una foto encontrada en Internet, sin licencia comprobada. Hay que reemplazarla
-antes de publicar la app; basta con guardar otra imagen cuadrada de 256×256 con el mismo nombre.
-El dibujo anterior, hecho para este proyecto, está en `tools/logo-anterior.svg`.
+`data/ceibo-store.png` es provisional: una foto encontrada en Internet, uso temporal hasta la v1.0.
 
 ## Licencia
 
