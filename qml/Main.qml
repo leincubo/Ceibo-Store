@@ -122,7 +122,7 @@ ApplicationWindow {
                     }
                     Head { text: Theme.t("CONFIGURACIÓN") }
                     NavItem { glyph: "sources"; label: Theme.t("Orígenes"); current: win.page === "sources"; onChosen: win.go("sources") }
-                    NavItem { glyph: "settings"; label: Theme.t("Ajustes"); current: win.page === "settings"; onChosen: win.go("settings") }
+                    NavItem { glyph: "settings"; label: Theme.t("Ajustes"); badge: ceibo.updater.waiting ? 1 : 0; current: win.page === "settings"; onChosen: win.go("settings") }
                 }
             }
         }

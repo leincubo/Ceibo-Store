@@ -1,6 +1,7 @@
 """Crea en dist/ la versión para otros PC, con Python y Qt incluidos:
 
   CeiboStore-VERSIÓN-x86_64/ y .tar.gz    carpeta que se abre sin instalar, o se instala con install.sh
+  CeiboStore-VERSIÓN-update-ID.tar.gz     solo Ceibo, para el actualizador (se sube también al release)
   CeiboStore-VERSIÓN-x86_64.AppImage      un solo archivo
 
   .venv/bin/python tools/package.py
@@ -41,7 +42,7 @@ def appimage(folder, target):
     with tempfile.TemporaryDirectory(dir=ROOT / ".sandbox") as tmp:
         app = Path(tmp) / "AppDir"
         shutil.copytree(folder, app)
-        drop(app, ["install.sh", "uninstall.sh", "LEEME.txt"])
+        drop(app, ["install.sh", "uninstall.sh", "LEEME.txt", "runtime.id"])
         (app / "AppRun").symlink_to("ceibo-store")
         (app / ".DirIcon").symlink_to("ceibo-store.png")
         shutil.copyfile(ROOT / "data/ceibo-store.png", app / "ceibo-store.png")
@@ -69,6 +70,14 @@ def drop(base, names):
             shutil.rmtree(path)
         elif path.exists():
             path.unlink()
+
+
+def runtime_id(python):
+    """Cambia solo si cambian Python, Qt o las bibliotecas incluidas."""
+    total = hashlib.sha256()
+    for file in sorted(p for p in python.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.name not in ("RECORD", "INSTALLER", "REQUESTED")):
+        total.update(f"{file.relative_to(python)}\0{hashlib.sha256(file.read_bytes()).hexdigest()}\n".encode())
+    return total.hexdigest()[:12]
 
 
 def main():
@@ -122,6 +131,12 @@ Ubuntu 22.04, Debian 12, Fedora 36, openSUSE Tumbleweed, Arch y derivadas.
 Si en Debian o Ubuntu no se abre la ventana: sudo apt install libxkbcommon-x11-0 libegl1
 En Alpine y Void musl usa ./install.sh con el Python de la distro.
 """)
+    ident = runtime_id(python)
+    (dest / "runtime.id").write_text(ident + "\n")
+    # Actualización pequeña: lo mismo sin Python ni Qt. La usa el actualizador cuando esos no cambiaron.
+    small = dest.parent / f"CeiboStore-{VERSION}-update-{ident}.tar.gz"
+    subprocess.run(["tar", "-I", "gzip -9", "-cf", small, "-C", dest.parent, f"--exclude={dest.name}/python", f"--exclude={dest.name}/licencias", dest.name], check=True)
+    print(small, round(small.stat().st_size / 1e6, 1), "MB")
     subprocess.run(["tar", "-I", "gzip -6", "-cf", f"{dest}.tar.gz", "-C", dest.parent, dest.name], check=True)
     print(dest, Path(f"{dest}.tar.gz").stat().st_size >> 20, "MB")
     appimage(dest, dest.parent / f"{dest.name}.AppImage")

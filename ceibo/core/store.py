@@ -5,7 +5,7 @@ import uuid
 
 from .system import CONFIG, DATA, read_json, write_json
 
-DEFAULTS = {"style": "mac", "dark": None, "theme": "", "flavor": "mocha", "accent": "mauve", "sources": {}, "consents": [], "technical": False, "language": "system", "asked": False}
+DEFAULTS = {"style": "mac", "dark": None, "theme": "", "flavor": "mocha", "accent": "mauve", "sources": {}, "consents": [], "technical": False, "language": "system", "asked": False, "autoupdate": True}
 
 
 class Settings:

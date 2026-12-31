@@ -25,6 +25,7 @@ from .core.steps import Step
 from .core.store import Registry, Settings
 from .core.system import CACHE, HOME, USER_SHARE, full_path, get_json, read_json, write_json
 from .installers import appimage, archive, common, script
+from .updater import Updater
 
 CURATED = ["org.mozilla.firefox", "org.videolan.VLC", "org.libreoffice.LibreOffice", "org.gimp.GIMP", "com.spotify.Client",
            "com.discordapp.Discord", "com.valvesoftware.Steam", "com.obsproject.Studio", "org.telegram.desktop",
@@ -77,6 +78,7 @@ class Controller(QObject):
         self._lang = {"id": "", "results": [], "installed": [], "busy": False, "searched": False}
         self._lang_token = 0
         self._file, self._script = {"busy": False}, {"busy": False}
+        self._updater = Updater(self)
         self._pending = {}                  # acciones que esperan confirmación
 
     # ----- utilidades -----
@@ -197,6 +199,7 @@ class Controller(QObject):
         for backend in self.sources.active():
             if backend.kind == "system":
                 backend.names()             # calienta la caché para las búsquedas
+        self.ui(self._updater.auto)
         self._check_updates()
 
     def _set_ready(self):
@@ -292,6 +295,8 @@ class Controller(QObject):
                           notify=languageChanged)
     jobs = Property(QObject, lambda s: s.queue, constant=True)
     style = Property(str, lambda s: s.settings["style"], notify=settingsChanged)
+    updater = Property(QObject, lambda s: s._updater, constant=True)
+    autoupdate = Property(bool, lambda s: s.settings["autoupdate"], notify=settingsChanged)
     technical = Property(bool, lambda s: s.settings["technical"], notify=settingsChanged)
 
     def _dark(self):
@@ -314,7 +319,7 @@ class Controller(QObject):
 
     @Slot(str, "QVariant")
     def setSetting(self, key, value):
-        if key in ("style", "dark", "technical", "flavor", "accent"):
+        if key in ("style", "dark", "technical", "flavor", "accent", "autoupdate"):
             self.settings[key] = value
             self.settingsChanged.emit()
             if key == "technical":

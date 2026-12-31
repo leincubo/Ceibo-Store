@@ -57,6 +57,10 @@ PageBase {
         T { text: choice.label; y: choice.height - 32; anchors.horizontalCenter: parent.horizontalCenter; font.weight: choice.on ? Font.DemiBold : Font.Normal }
     }
     Section {
+        title: Theme.t("Actualizaciones de Ceibo Store")
+        UpdatePanel { }
+    }
+    Section {
         title: Theme.t("Idioma")
         LanguagePicker { width: parent.width; system: true; current: ceibo.language; onChosen: (code) => ceibo.setLanguage(code) }
     }
@@ -111,7 +115,7 @@ PageBase {
     Section {
         title: Theme.t("Acerca de")
         T { text: Theme.t("Ceibo Store %1 en %2", ceibo.version, ceibo.distro); soft: true; width: parent.width }
-        T { text: Theme.t("Software libre con licencia GPL 3: puedes usarlo, copiarlo, modificarlo y compartirlo."); soft: true; width: parent.width; wrapMode: Text.WordWrap }
+        T { text: Theme.t("Licencia GPL 3.0"); soft: true; width: parent.width; wrapMode: Text.WordWrap }
         Btn { anchors.left: parent.left; text: Theme.t("Ver licencia"); onClicked: ceibo.openUrl("https://www.gnu.org/licenses/gpl-3.0.html") }
     }
 }

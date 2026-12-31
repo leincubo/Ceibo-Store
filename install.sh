@@ -3,7 +3,10 @@
 set -eu
 here=$(dirname "$(readlink -f "$0")")
 share="${XDG_DATA_HOME:-$HOME/.local/share}"
-dest="$share/ceibo-store/app"
+root="$share/ceibo-store"
+version=$(sed -n 's/^__version__ = "\([0-9.]*\)"$/\1/p' "$here/ceibo/__init__.py")
+[ -n "$version" ] || { echo "No encuentro la versión de Ceibo Store." >&2; exit 1; }
+dest="$root/versions/$version"       # una carpeta por versión: la que esté abierta no se toca
 bin="$HOME/.local/bin"
 
 if [ "$(id -u)" = 0 ] && [ -z "${CEIBO_ALLOW_ROOT:-}" ]; then
@@ -22,15 +25,24 @@ icons="$share/icons/hicolor"
 mkdir -p "$dest" "$bin" "$share/applications" "$icons/256x256/apps"
 cp -r "$here/ceibo" "$here/qml" "$here/data" "$here/ceibo-store" "$here/uninstall.sh" "$dest/"
 chmod +x "$dest/ceibo-store" "$dest/uninstall.sh"
+[ ! -e "$here/runtime.id" ] || cp "$here/runtime.id" "$dest/"
 
 if [ -n "$portable" ]; then
-    cp -r "$here/python" "$dest/"
+    # Python y Qt se comparten entre versiones. Se copian con otro nombre por si se corta a la mitad.
+    id=$(cat "$here/runtime.id")
+    if [ ! -d "$root/runtime/$id" ]; then
+        mkdir -p "$root/runtime/$id.part"
+        cp -r "$here/python/." "$root/runtime/$id.part/"
+        mv "$root/runtime/$id.part" "$root/runtime/$id"
+    fi
+    ln -sfn "../../runtime/$id" "$dest/python"
     QT_QPA_PLATFORM=offscreen "$dest/ceibo-store" --check 2>"$dest/check.log" | grep -qx ok || {
         echo "La interfaz no pudo iniciar. Detalle:" >&2; cat "$dest/check.log" >&2; exit 1; }
 else
-    py="$dest/.venv/bin/python"
+    py="$root/venv/bin/python"
+    ln -sfn ../../venv "$dest/.venv"
     if ! "$py" -c 'import pip' 2>/dev/null; then
-        python3 -m venv --system-site-packages "$dest/.venv" >/dev/null 2>&1 || {
+        python3 -m venv --system-site-packages "$root/venv" >/dev/null 2>&1 || {
             echo "Falta el módulo venv de Python (en Debian y Ubuntu: sudo apt install python3-venv)." >&2; exit 1; }
     fi
     "$py" -c 'import pyte' 2>/dev/null || "$py" -m pip install -q --disable-pip-version-check pyte
@@ -43,9 +55,13 @@ else
     fi
 fi
 
-ln -sf "$dest/ceibo-store" "$bin/ceibo-store"
+old=$(readlink "$root/current" || true)
+[ -z "$old" ] || [ "$old" = "versions/$version" ] || ln -sfn "$old" "$root/previous"
+ln -sfn "versions/$version" "$root/current"
+ln -sf "$root/current/ceibo-store" "$bin/ceibo-store"
 cp "$here/data/ceibo-store.png" "$icons/256x256/apps/"
 [ ! -e "$icons/scalable/apps/ceibo-store.svg" ] || unlink "$icons/scalable/apps/ceibo-store.svg"     # logo de versiones anteriores
-sed "s|@EXEC@|\"$dest/ceibo-store\"|" "$here/data/ceibo-store.desktop" > "$share/applications/ceibo-store.desktop"
+sed "s|@EXEC@|\"$root/current/ceibo-store\"|" "$here/data/ceibo-store.desktop" > "$share/applications/ceibo-store.desktop"
 command -v update-desktop-database >/dev/null && update-desktop-database "$share/applications" 2>/dev/null || true
 echo "Listo. Búscala en tu menú como «Ceibo Store» o ejecuta: $bin/ceibo-store"
+[ ! -d "$root/app" ] || echo "La versión anterior quedó en $root/app. Ya no se usa: puedes borrar esa carpeta."
