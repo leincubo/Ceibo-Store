@@ -1,121 +1,138 @@
-[README.md](https://github.com/user-attachments/files/37000364/README.md)
 # Ceibo Store
 
-Tienda gráfica para Linux que reúne en una sola búsqueda los repositorios de tu distro, Flatpak y otros orígenes.
-No tiene repositorios propios: por detrás ejecuta los gestores que ya existen y muestra su progreso.
+A graphical app store for Linux that brings together your distro's repositories, Flatpak, and other sources in a single search.
 
-## Probar e instalar
+It doesn't have its own repositories. Instead, it runs the package managers already available on your system and displays their progress.
 
-```sh
-./ceibo-store     # abrir sin instalar (la versión portátil ya trae todo; si no, necesita PySide6 y pyte)
-./install.sh      # instalar para tu usuario, sin root
-./uninstall.sh    # quitarla del menú; indica qué carpeta borrar
-```
-
-Requiere Python 3.10 o posterior. Si falta Qt, `install.sh` lo descarga.
-`tools/package.py` crea en `dist/` las versiones para otros PC, con Python y Qt incluidos: una carpeta con su `.tar.gz`
-y una AppImage. Las versiones anteriores se conservan.
-
-La AppImage se abre con doble clic después de darle permiso de ejecución. Si el sistema no tiene FUSE:
-`./CeiboStore-VERSIÓN-x86_64.AppImage --appimage-extract-and-run`.
-
-## Apariencia
-
-Dos estilos (Clásico y Compacto) y cuatro modos: Claro, Oscuro, OLED (negro puro) y Catppuccin, que al elegirlo muestra
-sus variantes (Latte, Frappé, Macchiato, Mocha) y sus 14 colores. Los colores están en `qml/Theme.qml` y `qml/Palettes.js`.
-
-## Idioma
-
-Español, inglés, portugués, francés, alemán, italiano, polaco, sueco, noruego, finés, ruso, japonés, chino
-simplificado, coreano, hindi y árabe (de derecha a izquierda). Códigos: `es en pt fr de it pl sv nb fi ru ja zh ko hi ar` (también vale `es_AR.UTF-8`).
-
-En Ajustes viene puesto «Idioma del sistema», que se decide así:
-
-1. La distro: variable `CEIBO_LANG` o, si no existe, el archivo `/etc/ceibo-store/language`.
-2. El escritorio: KDE Plasma o GNOME.
-3. Si no hay ninguno, la primera vez se pregunta con una lista de idiomas.
-
-Si la persona elige un idioma a mano, ese manda y lo que cambie el sistema se ignora.
-
-### Para quien arma una distro
+## Try and Install
 
 ```sh
-echo es | sudo tee /etc/ceibo-store/language     # recomendado: con la app abierta, cambia en unos 3 segundos
-CEIBO_LANG=es                                    # en /etc/environment: cambia al volver a iniciar sesión
+./ceibo-store     # Launch without installing (the portable version includes everything; otherwise, PySide6 and pyte are required)
+./install.sh      # Install for your user, without root privileges
+./uninstall.sh    # Remove it from the application menu; tells you which folder to delete
 ```
 
-Usa uno solo: si están los dos, manda la variable. Para volver a KDE/GNOME, borra el archivo.
+Requires Python 3.10 or later. If Qt is missing, `install.sh` downloads it.
 
-### Agregar un idioma
+`tools/package.py` builds standalone versions for other PCs in `dist/`, including Python and Qt: a folder with its corresponding `.tar.gz` archive and an AppImage. Previous versions are preserved.
 
-Crea `ceibo/i18n/CÓDIGO.json` con las mismas claves que los demás, súmalo a `LANGUAGES` en `ceibo/core/i18n.py` y agrega
-su bandera en `tools/flags.py`. `tests/test_i18n.py` avisa si falta algún texto.
+The AppImage can be launched by double-clicking it after granting execution permission. If your system doesn't have FUSE:
 
-## Orígenes
+```sh
+./CeiboStore-VERSION-x86_64.AppImage --appimage-extract-and-run
+```
 
-| Tipo | Gestores | Al empezar |
+## Appearance
+
+Two styles (Classic and Compact) and four modes: Light, Dark, OLED (pure black), and Catppuccin. Selecting Catppuccin displays its variants (Latte, Frappé, Macchiato, Mocha) and their 14 colors.
+
+Colors are defined in `qml/Theme.qml` and `qml/Palettes.js`.
+
+## Language
+
+Available languages: Spanish, English, Portuguese, French, German, Italian, Polish, Swedish, Norwegian, Finnish, Russian, Japanese, Simplified Chinese, Korean, Hindi, and Arabic (right-to-left).
+
+Language codes: `es en pt fr de it pl sv nb fi ru ja zh ko hi ar` (also accepts formats such as `es_AR.UTF-8`).
+
+Settings defaults to "System Language", which is determined as follows:
+
+1. **Distribution:** The `CEIBO_LANG` environment variable or, if not set, the `/etc/ceibo-store/language` file.
+2. **Desktop environment:** KDE Plasma or GNOME.
+3. **If neither is detected:** The user is asked to select a language from a list on first launch.
+
+If the user manually selects a language, that choice takes priority and system language changes are ignored.
+
+### For Distribution Maintainers
+
+```sh
+echo es | sudo tee /etc/ceibo-store/language     # Recommended: takes effect in about 3 seconds while the app is running
+CEIBO_LANG=es                                    # In /etc/environment: takes effect after the next login
+```
+
+Use only one of these methods. If both are configured, the environment variable takes priority.
+
+To return to KDE/GNOME detection, remove the language file.
+
+### Adding a Language
+
+Create `ceibo/i18n/CODE.json` with the same keys as the other language files, add it to `LANGUAGES` in `ceibo/core/i18n.py`, and add its flag in `tools/flags.py`.
+
+`tests/test_i18n.py` checks whether any translations are missing.
+
+## Sources
+
+| Type | Package Managers / Sources | Default Status |
 |---|---|---|
-| Tu distro | pacman, apt, dnf, zypper, xbps, eopkg, emerge, apk | Activado el tuyo |
-| Universales | Flatpak | Activado |
-| Universales | Snap | Desactivado |
-| Comunidad | AUR, Copr, RPM Fusion | Desactivados, con un aviso breve |
-| Otras distros | Estratos de Bedrock Linux | Desactivados, con aviso |
+| Your distribution | pacman, apt, dnf, zypper, xbps, eopkg, emerge, apk | Your distro's manager is enabled |
+| Universal | Flatpak | Enabled |
+| Universal | Snap | Disabled |
+| Community | AUR, Copr, RPM Fusion | Disabled, with a brief notice |
+| Other distributions | Bedrock Linux strata | Disabled, with a notice |
 
-Si falta un gestor o una herramienta, se instala al elegir algo que lo necesite, nunca antes.
+If a package manager or tool is missing, it is installed only when the user selects something that requires it, never beforehand.
 
-## Actualizaciones de Ceibo Store
+## Ceibo Store Updates
 
-En Ajustes. Busca una vez al día en los releases de GitHub y la persona decide cuándo actualizar. La versión nueva se
-descarga aparte, se comprueba su huella SHA-256 y se prueba antes de activarla; si algo falla, sigue la actual.
+Available through Settings.
 
-- Se actualiza sola la versión instalada con `install.sh`. La AppImage y las carpetas sueltas solo avisan.
-- Desde Ajustes se puede volver a la versión anterior. Si una versión no abre: `ceibo-store --previous`.
-- Instalada en `/usr` u `/opt` (paquete de una distro), el actualizador se apaga.
-- Antes de la 1.0 se ofrece la pre-release con el número más alto. Al salir la 1.0, todas pasan a la estable.
+The app checks GitHub releases once a day. The user decides when to update.
 
-### Publicar una versión
+The new version is downloaded separately, its SHA-256 checksum is verified, and it is tested before activation. If anything goes wrong, the current version remains in use.
 
-1. Sube el número en `ceibo/__init__.py` y ejecuta `.venv/bin/python tools/package.py`.
-2. Crea un release y sube los tres archivos de `dist/` **sin cambiarles el nombre**: de ahí sale el número de versión.
-   - `CeiboStore-VERSIÓN-x86_64.tar.gz`: completa
-   - `CeiboStore-VERSIÓN-update-ID.tar.gz`: la pequeña, para quien ya tiene el mismo Python y Qt
-   - `CeiboStore-VERSIÓN-x86_64.AppImage`
+- The version installed through `install.sh` updates automatically. The AppImage and standalone folders only notify the user about available updates.
+- Settings allows users to roll back to the previous version. If a version fails to launch, run `ceibo-store --previous`.
+- When installed under `/usr` or `/opt` (as a distribution package), the updater is disabled.
+- Before version 1.0, the highest-numbered pre-release is offered. Once version 1.0 is released, all updates switch to stable releases.
 
-Para probarlo sin publicar nada: `.venv/bin/python tools/update_demo.py`.
+### Publishing a Release
 
-## Dónde deja las cosas
+1. Update the version number in `ceibo/__init__.py` and run `.venv/bin/python tools/package.py`.
+2. Create a GitHub release and upload the three files from `dist/` **without renaming them**. The version number is extracted from their filenames.
 
-- Ceibo Store: `~/.local/share/ceibo-store/versions/VERSIÓN`, con el Python y Qt incluidos en `runtime/`
-- AppImage: `~/Applications`
-- Programas comprimidos y compilados: `~/.local/opt/ceibo/NOMBRE`, con enlaces en `~/.local/bin`
-- Lanzadores: `~/.local/share/applications/ceibo-*.desktop`
-- Registro para desinstalar: `~/.local/share/ceibo-store/registry.json`
+   - `CeiboStore-VERSION-x86_64.tar.gz`: Full package.
+   - `CeiboStore-VERSION-update-ID.tar.gz`: Smaller update package for users who already have the same Python and Qt versions.
+   - `CeiboStore-VERSION-x86_64.AppImage`
 
-## Código
+To test the update process without publishing anything:
 
-- `ceibo/backends/`: un gestor por clase; cada uno solo devuelve comandos
-- `ceibo/installers/`: AppImage, archivos, código fuente y scripts web
-- `ceibo/core/`: catálogo, cola de trabajos con terminal, ajustes
-- `qml/`: interfaz. `Theme.qml` define los dos estilos
+```sh
+.venv/bin/python tools/update_demo.py
+```
 
-Para agregar un gestor: crea una clase en `backends/native.py` y súmala a `NATIVE`.
+## Installation Locations
+
+- **Ceibo Store:** `~/.local/share/ceibo-store/versions/VERSION`, with Python and Qt included in `runtime/`.
+- **AppImage:** `~/Applications`
+- **Compressed and compiled applications:** `~/.local/opt/ceibo/NAME`, with symlinks in `~/.local/bin`.
+- **Application launchers:** `~/.local/share/applications/ceibo-*.desktop`
+- **Uninstallation registry:** `~/.local/share/ceibo-store/registry.json`
+
+## Code Structure
+
+- `ceibo/backends/`: One class per package manager; each one only returns commands.
+- `ceibo/installers/`: AppImages, files, source code, and web-based installers.
+- `ceibo/core/`: Catalog, terminal-based job queue, and settings.
+- `qml/`: User interface. `Theme.qml` defines the two styles.
+
+To add a package manager, create a class in `backends/native.py` and register it in `NATIVE`.
 
 ## Logo
 
-`data/ceibo-store.png` es provisional: una foto encontrada en Internet, uso temporal hasta la v1.0.
+`data/ceibo-store.png` is a temporary placeholder: an image found on the Internet, used until version 1.0.
 
-## Pruebas
+## Tests
 
-Nada de esto toca el sistema: usan un HOME falso y distros aisladas dentro de `.sandbox/`.
+None of these tests modify the host system. They use a fake HOME directory and isolated distributions inside `.sandbox/`.
 
 ```sh
-.venv/bin/python tests/test_jobs.py          # también test_installers.py, test_catalog.py, test_filters.py, test_i18n.py y test_update.py
-.venv/bin/python tests/e2e.py local          # también flatpak, origins, ui, language, filters, looks, sizes, huge y stress
+.venv/bin/python tests/test_jobs.py          # Also: test_installers.py, test_catalog.py, test_filters.py, test_i18n.py, and test_update.py
+.venv/bin/python tests/e2e.py local           # Also: flatpak, origins, ui, language, filters, looks, sizes, huge, and stress
 python3 tools/sandbox.py get debian
 python3 tools/sandbox.py run debian -- python3 /ceibo/tools/check_backend.py
 ```
 
-## Licencia
+## License
 
-Ceibo Store es software libre con licencia GNU GPL versión 3 (`LICENSE`).
-No cubre el logo provisional ni los componentes de terceros, que conservan su licencia (`tools/licencias/LEEME.txt`).
+Ceibo Store is free software licensed under the GNU General Public License v3 (GPL-3.0), available in `LICENSE`.
+
+The license does not cover the temporary placeholder logo or third-party components, which remain under their respective licenses (`tools/licencias/LEEME.txt`).
