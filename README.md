@@ -63,8 +63,29 @@ su bandera en `tools/flags.py`. `tests/test_i18n.py` avisa si falta algún texto
 
 Si falta un gestor o una herramienta, se instala al elegir algo que lo necesite, nunca antes.
 
+## Actualizaciones de Ceibo Store
+
+En Ajustes. Busca una vez al día en los releases de GitHub y la persona decide cuándo actualizar. La versión nueva se
+descarga aparte, se comprueba su huella SHA-256 y se prueba antes de activarla; si algo falla, sigue la actual.
+
+- Se actualiza sola la versión instalada con `install.sh`. La AppImage y las carpetas sueltas solo avisan.
+- Desde Ajustes se puede volver a la versión anterior. Si una versión no abre: `ceibo-store --previous`.
+- Instalada en `/usr` u `/opt` (paquete de una distro), el actualizador se apaga.
+- Antes de la 1.0 se ofrece la pre-release con el número más alto. Al salir la 1.0, todas pasan a la estable.
+
+### Publicar una versión
+
+1. Sube el número en `ceibo/__init__.py` y ejecuta `.venv/bin/python tools/package.py`.
+2. Crea un release y sube los tres archivos de `dist/` **sin cambiarles el nombre**: de ahí sale el número de versión.
+   - `CeiboStore-VERSIÓN-x86_64.tar.gz`: completa
+   - `CeiboStore-VERSIÓN-update-ID.tar.gz`: la pequeña, para quien ya tiene el mismo Python y Qt
+   - `CeiboStore-VERSIÓN-x86_64.AppImage`
+
+Para probarlo sin publicar nada: `.venv/bin/python tools/update_demo.py`.
+
 ## Dónde deja las cosas
 
+- Ceibo Store: `~/.local/share/ceibo-store/versions/VERSIÓN`, con el Python y Qt incluidos en `runtime/`
 - AppImage: `~/Applications`
 - Programas comprimidos y compilados: `~/.local/opt/ceibo/NOMBRE`, con enlaces en `~/.local/bin`
 - Lanzadores: `~/.local/share/applications/ceibo-*.desktop`
@@ -88,7 +109,7 @@ Para agregar un gestor: crea una clase en `backends/native.py` y súmala a `NATI
 Nada de esto toca el sistema: usan un HOME falso y distros aisladas dentro de `.sandbox/`.
 
 ```sh
-.venv/bin/python tests/test_jobs.py          # también test_installers.py, test_catalog.py, test_filters.py y test_i18n.py
+.venv/bin/python tests/test_jobs.py          # también test_installers.py, test_catalog.py, test_filters.py, test_i18n.py y test_update.py
 .venv/bin/python tests/e2e.py local          # también flatpak, origins, ui, language, filters, looks, sizes, huge y stress
 python3 tools/sandbox.py get debian
 python3 tools/sandbox.py run debian -- python3 /ceibo/tools/check_backend.py
