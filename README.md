@@ -125,8 +125,8 @@ To add a package manager, create a class in `backends/native.py` and register it
 None of these tests modify the host system. They use a fake HOME directory and isolated distributions inside `.sandbox/`.
 
 ```sh
-.venv/bin/python tests/test_jobs.py          # Also: test_installers.py, test_catalog.py, test_filters.py, test_i18n.py, and test_update.py
-.venv/bin/python tests/e2e.py local           # Also: flatpak, origins, ui, language, filters, categories, looks, sizes, huge, and stress
+.venv/bin/python tests/test_jobs.py          # Also: test_installers.py, test_catalog.py, test_filters.py, test_i18n.py, test_ceibos.py, and test_update.py
+.venv/bin/python tests/e2e.py local           # Also: flatpak, origins, ui, language, filters, categories, looks, system, sizes, huge, and stress
 python3 tools/sandbox.py get debian
 python3 tools/sandbox.py run debian -- python3 /ceibo/tools/check_backend.py
 ```

@@ -16,7 +16,7 @@ from PySide6.QtGui import QDesktopServices, QGuiApplication, QImageReader
 from . import __version__
 from .backends.deps import Missing
 from .backends.langs import LANGS, WARNING as LANG_WARNING
-from .core import filters, i18n, images
+from .core import ceibos, filters, i18n, images
 from .core.catalog import CATEGORIES, Catalog
 from .core.i18n import _, tr
 from .core.jobs import Job, JobQueue
@@ -58,6 +58,7 @@ class Controller(QObject):
         self._ui.connect(lambda f: f(), Qt.QueuedConnection)
         self.pool = ThreadPoolExecutor(8)
         self.settings, self.registry = Settings(), Registry()
+        self._system_theme = ceibos.theme()
         self._needs_language = False
         i18n.use(self._wanted_language())
         self._language_timer = QTimer(self, interval=3000, timeout=self._follow_system)
@@ -122,6 +123,9 @@ class Controller(QObject):
         return code or i18n.from_session() or "en"
 
     def _follow_system(self):
+        if (fresh := ceibos.theme()) != self._system_theme:
+            self._system_theme = fresh
+            self.settingsChanged.emit()
         if self.settings["language"] == "system":
             self._apply_language()
 
@@ -301,21 +305,40 @@ class Controller(QObject):
     autoupdate = Property(bool, lambda s: s.settings["autoupdate"], notify=settingsChanged)
     technical = Property(bool, lambda s: s.settings["technical"], notify=settingsChanged)
 
+    def _follows(self):
+        """Sin un modo elegido a mano, manda el tema de CeibOS si está activado."""
+        return bool(self._system_theme) and not self.settings["theme"] and self.settings["dark"] is None
+
+    def _look(self, key):
+        return (self._system_theme if self._follows() else self.settings)[key]
+
+    def _theme(self):
+        name = self._look("theme")
+        return name if name in ("oled", "catppuccin") else ""
+
     def _dark(self):
-        if self.settings["theme"]:          # OLED y Catppuccin traen su propio claro u oscuro
-            return self.settings["theme"] == "oled" or self.settings["flavor"] != "latte"
+        if self._theme():                   # OLED y Catppuccin traen su propio claro u oscuro
+            return self._theme() == "oled" or self._look("flavor") != "latte"
+        if self._follows():
+            return self._look("theme") == "dark"
         if self.settings["dark"] is None:
             return QGuiApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
         return self.settings["dark"]
     dark = Property(bool, _dark, notify=settingsChanged)
-    theme = Property(str, lambda s: s.settings["theme"], notify=settingsChanged)            # "", oled o catppuccin
-    flavor = Property(str, lambda s: s.settings["flavor"], notify=settingsChanged)
-    accent = Property(str, lambda s: s.settings["accent"], notify=settingsChanged)
+    theme = Property(str, _theme, notify=settingsChanged)            # "", oled o catppuccin
+    flavor = Property(str, lambda s: s._look("flavor"), notify=settingsChanged)
+    accent = Property(str, lambda s: s._look("accent"), notify=settingsChanged)
+    ownFlavor = Property(str, lambda s: s.settings["flavor"], notify=settingsChanged)       # los del usuario, aunque mande el sistema
+    ownAccent = Property(str, lambda s: s.settings["accent"], notify=settingsChanged)
+    systemTheme = Property("QVariantMap", lambda s: s._system_theme, notify=settingsChanged)
+    followsSystem = Property(bool, _follows, notify=settingsChanged)
 
     @Slot(str)
     def setTheme(self, name):
         if name in ("light", "dark"):
             self.settings["dark"] = name == "dark"
+        elif name == "system":
+            self.settings["dark"] = None
         self.settings["theme"] = name if name in ("oled", "catppuccin") else ""
         self.settingsChanged.emit()
 

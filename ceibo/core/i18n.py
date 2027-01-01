@@ -1,7 +1,8 @@
 """Idiomas de la interfaz.
 
 Con el ajuste «system» (el inicial) el idioma sale, en este orden, de:
-  1. la distro: variable CEIBO_LANG o archivo /etc/ceibo-store/language
+  1. la distro: CEIBOS_LANG en /etc/ceibos/system.conf (CeibOS), la variable de entorno CEIBO_LANG
+     o el archivo /etc/ceibo-store/language (otras distros)
   2. el escritorio: KDE Plasma o GNOME
 Si no aparece ninguno, la app muestra la pantalla para elegir. Un idioma elegido a mano manda
 siempre y no cambia aunque cambie el del sistema.
@@ -11,6 +12,7 @@ import os
 import re
 from pathlib import Path
 
+from . import ceibos
 from .system import HOME, out, read_json
 
 # código, nombre propio, bandera (data/flags)
@@ -44,6 +46,8 @@ def first(text):
 
 
 def from_distro():
+    if code := first(ceibos.language()):
+        return code
     if code := first(os.environ.get("CEIBO_LANG")):
         return code
     try:

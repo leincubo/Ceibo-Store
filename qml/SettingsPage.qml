@@ -8,7 +8,8 @@ PageBase {
         readonly property var light: ["#ffffff", "#e9e9ee", "#d5d5dc"]
         readonly property var dark: ["#202022", "#303034", "#46464c"]
         readonly property var oled: ["#000000", "#0f0f11", "#2b2b30"]
-        function cat(flavor) { var f = Theme.flavors[flavor]; return [f.base, f.mantle, f[ceibo.accent] || f.mauve] }
+        function cat(flavor, accent) { var f = Theme.flavors[flavor] || Theme.flavors.mocha; return [f.base, f.mantle, f[accent] || f.mauve] }
+        function system(s) { return s.theme === "catppuccin" ? cat(s.flavor, s.accent) : shades[s.theme] || dark }
     }
     component Choice: Rectangle {
         id: choice
@@ -16,9 +17,10 @@ PageBase {
         property bool on: false
         property bool macLook: true
         // Colores de la vista previa: fondo, barra lateral y tarjetas.
-        property var look: Theme.cat ? shades.cat(ceibo.flavor) : Theme.oled ? shades.oled : Theme.dark ? shades.dark : shades.light
+        property var look: Theme.cat ? shades.cat(ceibo.flavor, ceibo.accent) : Theme.oled ? shades.oled : Theme.dark ? shades.dark : shades.light
         signal chosen()
-        width: Math.max(190, Math.min(440, Math.floor((parent.width - 42) / 4)))
+        property int perRow: 4
+        width: Math.max(perRow > 4 ? 150 : 190, Math.min(440, Math.floor((parent.width - 14 * (perRow - 1)) / perRow)))
         readonly property real zoom: (width - 28) / 162
         height: 56 + 90 * zoom
         radius: Theme.radius
@@ -76,16 +78,20 @@ PageBase {
     Section {
         title: Theme.t("Modo")
         Flow {
+            id: modes
+            readonly property int count: ceibo.systemTheme.theme !== undefined ? 5 : 4
             width: parent.width
             spacing: 14
-            Choice { label: Theme.t("Claro"); macLook: Theme.mac; look: shades.light; on: !ceibo.theme && !Theme.dark; onChosen: ceibo.setTheme("light") }
-            Choice { label: Theme.t("Oscuro"); macLook: Theme.mac; look: shades.dark; on: !ceibo.theme && Theme.dark; onChosen: ceibo.setTheme("dark") }
-            Choice { label: "OLED"; macLook: Theme.mac; look: shades.oled; on: Theme.oled; onChosen: ceibo.setTheme("oled") }
-            Choice { label: "Catppuccin"; macLook: Theme.mac; look: shades.cat(ceibo.flavor); on: ceibo.theme === "catppuccin"; onChosen: ceibo.setTheme("catppuccin") }
+            // Solo existe si CeibOS lo activa en /etc/ceibos/system.conf.
+            Choice { perRow: modes.count; visible: modes.count > 4; label: Theme.t("Tema del sistema"); macLook: Theme.mac; look: shades.system(ceibo.systemTheme); on: ceibo.followsSystem; onChosen: ceibo.setTheme("system") }
+            Choice { perRow: modes.count; label: Theme.t("Claro"); macLook: Theme.mac; look: shades.light; on: !ceibo.followsSystem && !ceibo.theme && !Theme.dark; onChosen: ceibo.setTheme("light") }
+            Choice { perRow: modes.count; label: Theme.t("Oscuro"); macLook: Theme.mac; look: shades.dark; on: !ceibo.followsSystem && !ceibo.theme && Theme.dark; onChosen: ceibo.setTheme("dark") }
+            Choice { perRow: modes.count; label: "OLED"; macLook: Theme.mac; look: shades.oled; on: !ceibo.followsSystem && Theme.oled; onChosen: ceibo.setTheme("oled") }
+            Choice { perRow: modes.count; label: "Catppuccin"; macLook: Theme.mac; look: shades.cat(ceibo.ownFlavor, ceibo.ownAccent); on: !ceibo.followsSystem && ceibo.theme === "catppuccin"; onChosen: ceibo.setTheme("catppuccin") }
         }
         // Solo con Catppuccin: primero la variante y después el color.
         Panel {
-            visible: ceibo.theme === "catppuccin"
+            visible: ceibo.theme === "catppuccin" && !ceibo.followsSystem
             T { text: Theme.t("Variante"); font.weight: Font.DemiBold; width: parent.width }
             Flow {
                 width: parent.width; spacing: 6

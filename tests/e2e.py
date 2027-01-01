@@ -1,4 +1,4 @@
-"""Recorrido con la ventana real en un HOME falso. Uso: tests/e2e.py flatpak|local|origins|stress|ui|language|filters|categories|looks|sizes|huge"""
+"""Recorrido con la ventana real en un HOME falso. Uso: tests/e2e.py flatpak|local|origins|stress|ui|language|filters|categories|looks|system|sizes|huge"""
 import os, shutil, sys, time, threading
 from pathlib import Path
 import util
@@ -11,6 +11,8 @@ if saved.exists(): (util.FAKE / ".cache/ceibo-store").mkdir(parents=True); shuti
 from PySide6.QtQuick import QQuickWindow
 from ceibo.__main__ import create
 from ceibo.core.system import HOME
+from ceibo.core import ceibos
+ceibos.FILE, ceibos.OWNER = util.FAKE / "etc/system.conf", os.getuid()       # nunca el del equipo
 assert str(HOME).startswith(str(util.ROOT)), "¡HOME real!"
 app, engine, ceibo = create()
 win = engine.rootObjects()[0]
@@ -238,6 +240,22 @@ elif mode == "looks":
                     if both.width() > 6 and both.height() > 6 and a != b: bad.append((t[:20], u[:20]))
             menu = next(b for t, b in found if t == "Ceibo Store"); check(f"árabe {style} {page}", menu.left() > win.width() * 0.6 and not bad, str(bad[:4]))
     ceibo.setLanguage("es"); wait(limit=0.4); check("al volver al español se endereza", box(next(i for t, i in texts() if t == "Ceibo Store")).left() < 200)
+elif mode == "system":
+    def master(**v): ceibos.FILE.write_text("".join(f"CEIBOS_{k}={x}\n" for k, x in v.items())); ceibos.FILE.chmod(0o644)
+    def bg(): return js("String(Theme.page)")
+    def label(): return [c for c in ("Tema del sistema", "Claro", "Oscuro", "OLED", "Catppuccin") if js(f'(function f(i) {{ if (i.visible && i.label === "{c}" && i.on === true) return true; for (var n = 0; n < i.children.length; n++) if (f(i.children[n])) return true; return false }})(view.item.contentItem)')]
+    ceibo.setSetting("dark", None); js('win.go("settings")'); wait(limit=0.5); check("sin CeibOS no existe la opción", not shows("Tema del sistema"))
+    master(SYSTEM_THEME="off", THEME="oled"); wait(limit=3.5); check("apagado tampoco", not shows("Tema del sistema") and bg() != "#000000")
+    master(LANG="es", SYSTEM_THEME="on", THEME="oled"); check("al encenderlo aparece y se aplica solo", wait(lambda: bg() == "#000000", 5) and shows("Tema del sistema") and label() == ["Tema del sistema"], str(label()))
+    for t, color in (("light", "#ffffff"), ("dark", "#1c1c1e")): master(SYSTEM_THEME="on", THEME=t); check(f"cambia en vivo a {t}", wait(lambda: bg() == color, 5) and label() == ["Tema del sistema"], bg())
+    for f, color in (("latte", "#eff1f5"), ("frappe", "#303446"), ("macchiato", "#24273a"), ("mocha", "#1e1e2e")): master(SYSTEM_THEME="on", THEME="catppuccin", CATPPUCCIN_FLAVOR=f, CATPPUCCIN_ACCENT="teal"); check(f"Catppuccin {f}", wait(lambda: bg() == color, 5) and ceibo.property("accent") == "teal")
+    check("las variantes no se ofrecen si manda el sistema", not shows("Variante")); js("view.item.contentY = 560"); shot("tema-sistema"); win.resize(1900, 1000); js("view.item.contentY = 300"); shot("tema-sistema-ancho")
+    click("Catppuccin"); check("Catppuccin a mano usa los del usuario", label() == ["Catppuccin"] and shows("Variante") and ceibo.property("accent") == "mauve")
+    click("Claro"); master(SYSTEM_THEME="on", THEME="oled"); wait(limit=3.5); check("elegido a mano: el sistema no lo cambia", bg() == "#ffffff" and label() == ["Claro"])
+    click("Tema del sistema"); check("volver al del sistema", bg() == "#000000" and label() == ["Tema del sistema"])
+    ceibo.setSetting("style", "win"); wait(limit=0.3); shot("tema-sistema-compacto"); check("también en Compacto", bg() == "#000000"); ceibo.setSetting("style", "mac")
+    ceibos.FILE.chmod(0o666); check("si cualquiera puede escribirlo, se ignora", wait(lambda: not shows("Tema del sistema"), 5) and bg() != "#000000")
+    master(LANG="ja", SYSTEM_THEME="off"); check("el idioma sale del mismo archivo", wait(lambda: ceibo.property("currentLanguage") == "ja", 5))
 elif mode == "categories":
     wait(lambda: ceibo._home, 15); shot("explorar")
     check("Explorar muestra las categorías", shows("Categorías") and all(shows(c["name"]) for c in ceibo.property("categories")))
