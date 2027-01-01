@@ -49,7 +49,7 @@ def appimage(folder, target):
         entry = (ROOT / "data/ceibo-store.desktop").read_text().replace("@EXEC@", "ceibo-store")
         (app / "ceibo-store.desktop").write_text(entry + f"X-AppImage-Version={VERSION}\n")
         # Es de solo lectura: el Python ya va compilado para que abra rápido.
-        subprocess.run([app / "python/bin/python3", "-I", "-m", "compileall", "-q", "--invalidation-mode", "unchecked-hash",
+        subprocess.run([app / "python/bin/python3", "-I", "-B", "-m", "compileall", "-q", "--invalidation-mode", "unchecked-hash",
                         "-s", str(app), "-p", "/ceibo", str(app)], check=False, stdout=subprocess.DEVNULL)
         image = Path(tmp) / "image"
         subprocess.run(["mksquashfs", app, image, "-root-owned", "-noappend", "-quiet", "-no-progress", "-comp", "zstd",
@@ -91,7 +91,8 @@ def main():
         tar.extractall(dest, filter="tar")
     python = dest / "python"
     wheels = ["--no-index", "--find-links", str(DL / "wheels")] if (DL / "wheels").is_dir() else []
-    subprocess.run([python / "bin/python3", "-I", "-m", "pip", "install", "-q", "--no-compile", "--only-binary", ":all:",
+    # El Python del paquete se ejecuta con -B: si no, deja archivos compilados con la ruta de este equipo.
+    subprocess.run([python / "bin/python3", "-I", "-B", "-m", "pip", "install", "-q", "--no-compile", "--only-binary", ":all:",
                     "--disable-pip-version-check", *wheels, *WHEELS], check=True)
     site = python / "lib/python3.13/site-packages"
     drop(python, TRIM_PY)
