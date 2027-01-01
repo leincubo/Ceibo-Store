@@ -26,10 +26,10 @@ def theme_icon(name):
     if name not in _theme:
         _theme[name] = ""
         if name and "/" not in name:
-            options = [b / "icons" / t / s / "apps" / f"{name}{e}" for b in _bases() for t in ("hicolor", "Adwaita", "breeze")
-                       for s in SIZES for e in (".svg", ".png")]
-            options += [Path("/usr/share/pixmaps") / f"{name}{e}" for e in (".svg", ".png")]
-            _theme[name] = next((p.as_uri() for p in options if p.is_file()), "")
+            # Con texto y no con Path: una categoría puede buscar cientos de logos de una vez.
+            folders = [f"{b}/icons/{t}/{s}/apps" for b in _bases() for t in ("hicolor", "Adwaita", "breeze") for s in SIZES]
+            options = (f"{f}/{name}{e}" for f in [*folders, "/usr/share/pixmaps"] for e in (".svg", ".png"))
+            _theme[name] = next((Path(p).as_uri() for p in options if os.path.isfile(p)), "")
     return _theme[name]
 
 

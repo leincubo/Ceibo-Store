@@ -1,4 +1,4 @@
-"""Recorrido con la ventana real en un HOME falso. Uso: tests/e2e.py flatpak|local|origins|stress|ui|language|filters|looks|sizes|huge"""
+"""Recorrido con la ventana real en un HOME falso. Uso: tests/e2e.py flatpak|local|origins|stress|ui|language|filters|categories|looks|sizes|huge"""
 import os, shutil, sys, time, threading
 from pathlib import Path
 import util
@@ -228,8 +228,8 @@ elif mode == "looks":
     def box(i): return i.mapRectToScene(QRectF(0, 0, i.width(), i.height()))
     for style in ("mac", "win"):
         ceibo.setSetting("style", style); ceibo.setLanguage("ar"); wait(limit=0.6)
-        for page, arg in (("home", ""), ("installed", ""), ("updates", ""), ("sources", ""), ("settings", ""), ("appimage", ""), ("files", ""), ("script", ""), ("lang", "")):
-            js(f'win.go("{page}")'); wait(limit=0.5); bad = []
+        for page, arg in (("home", ""), ("category", "juegos"), ("installed", ""), ("updates", ""), ("sources", ""), ("settings", ""), ("appimage", ""), ("files", ""), ("script", ""), ("lang", "")):
+            js(f'win.go("{page}", {{id: "{arg}"}})' if arg else f'win.go("{page}")'); wait(limit=0.5); bad = []
             found = [(t, box(i)) for t, i in texts() if i.metaObject().className().startswith("T_") and i.property("opacity") > 0]
             bad += [t for t, b in found if b.left() < -1 or b.right() > win.width() + 1]
             for n, (t, a) in enumerate(found):
@@ -238,6 +238,17 @@ elif mode == "looks":
                     if both.width() > 6 and both.height() > 6 and a != b: bad.append((t[:20], u[:20]))
             menu = next(b for t, b in found if t == "Ceibo Store"); check(f"árabe {style} {page}", menu.left() > win.width() * 0.6 and not bad, str(bad[:4]))
     ceibo.setLanguage("es"); wait(limit=0.4); check("al volver al español se endereza", box(next(i for t, i in texts() if t == "Ceibo Store")).left() < 200)
+elif mode == "categories":
+    wait(lambda: ceibo._home, 15); shot("explorar")
+    check("Explorar muestra las categorías", shows("Categorías") and all(shows(c["name"]) for c in ceibo.property("categories")))
+    for c in ceibo.property("categories"):
+        t = time.time(); found = ceibo.category(c["id"]); check(f"hay apps en {c['name']}", len(found) > 5, f"{len(found)} en {time.time() - t:.2f}s")
+    t = time.time(); click("Juegos"); check("clic en Juegos abre la categoría", js("win.page") == "category" and shows("Juegos"), f"{time.time() - t:.2f}s"); shot("categoria")
+    keys = [a["key"] for a in ceibo.category("juegos")]; check("solo hay juegos", all("Game" in ceibo.catalog.apps[k]["cats"] for k in keys))
+    ceibo.setLanguage("en"); wait(limit=0.5); wait(lambda: ceibo._ready, 60); check("el título sigue al idioma", shows("Games")); ceibo.setLanguage("es"); wait(limit=0.5); wait(lambda: ceibo._ready, 60)
+    name = js("view.item.apps[0].name"); click(name, last=True); check("clic en un juego abre su ficha", js("win.page") == "app")
+    click("Volver"); check("Volver regresa a la categoría", js("win.page") == "category" and shows("Juegos"))
+    click("Volver"); check("Volver otra vez regresa a Explorar", js("win.page") == "home")
 elif mode in ("sizes", "huge"):
     # De ventana chica a 8K: las listas llegan al borde derecho, los formularios quedan centrados y nada se encima.
     from PySide6.QtCore import QRectF
@@ -255,11 +266,11 @@ elif mode in ("sizes", "huge"):
     for w, h in ((860, 560), (1220, 800), (1920, 1080), (2560, 1440)) if mode == "sizes" else ((3440, 1440), (3840, 2160), (7680, 4320)):
         for style in ("mac", "win"):
             win.resize(w, h); ceibo.setSetting("style", style); bad = []
-            for page in ("home", "search", "installed", "updates", "app", "sources", "settings", "script", "files", "lang"):
-                js(f'win.go("{page}", {{key: "org.gimp.gimp"}})' if page == "app" else f'win.go("{page}")'); wait(limit=0.35)
+            for page in ("home", "category", "search", "installed", "updates", "app", "sources", "settings", "script", "files", "lang"):
+                js(f'win.go("{page}", {{key: "org.gimp.gimp"}})' if page == "app" else 'win.go("category", {id: "juegos"})' if page == "category" else f'win.go("{page}")'); wait(limit=0.35)
                 if page == "updates": js("view.item.open = true"); wait(limit=0.2)
                 left = js("side.width"); boxes = [box(i) for i in every({"Row1", "AppCard"})]
-                if page in ("home", "search", "installed", "updates", "lang") and boxes and (gap := w - max(b.right() for b in boxes)) > 60 * js("Theme.zoom"): bad.append((page, "hueco a la derecha", round(gap)))
+                if page in ("home", "category", "search", "installed", "updates", "lang") and boxes and (gap := w - max(b.right() for b in boxes)) > 60 * js("Theme.zoom"): bad.append((page, "hueco a la derecha", round(gap)))
                 if page in ("app", "sources", "settings", "script", "files"):
                     a, b = js("view.item.offset"), js("view.item.width - view.item.inner - 2 * Theme.pad - view.item.offset")
                     if abs(a - b) > 2: bad.append((page, "descentrado", a, b))
