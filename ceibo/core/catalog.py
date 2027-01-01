@@ -18,8 +18,16 @@ from .system import ARCH, CACHE, HOME, http, norm, read_json, write_json
 FLATHUB = "https://dl.flathub.org/repo/appstream"
 FLATHUB_ARCH = ARCH if ARCH in ("x86_64", "aarch64") else "x86_64"
 TYPES = {"desktop", "desktop-application", "console-application", "web-application"}
-VERSION = 7
+VERSION = 8
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+# Identificador, nombre visible y categorías de AppStream que reúne.
+CATEGORIES = [
+    ("juegos", "Juegos", {"Game"}), ("internet", "Internet", {"Network"}),
+    ("multimedia", "Música y video", {"AudioVideo", "Audio", "Video"}), ("graficos", "Fotos y diseño", {"Graphics"}),
+    ("oficina", "Productividad", {"Office"}), ("desarrollo", "Desarrollo", {"Development"}),
+    ("educacion", "Educación y ciencia", {"Education", "Science"}), ("utilidades", "Utilidades", {"Utility"}),
+    ("sistema", "Sistema", {"System", "Settings"}),
+]
 # Paquetes conocidos cuyo nombre no se parece al de la aplicación.
 ALIASES = {
     "visual-studio-code": "com.visualstudio.code", "code": "com.visualstudio.code", "google-chrome": "com.google.chrome",
@@ -124,6 +132,7 @@ def parse_xml(stream, lang):
                 "desc": _description(_pick(node, "description", lang), lang),
                 "icons": [[int(i.get("width", 0) or 0), i.get("type"), (i.text or "").strip()] for i in node.findall("icon")
                           if i.get("type") in ("cached", "remote", "stock")],
+                "cats": [c.text.strip() for c in node.iterfind("categories/category") if c.text],
                 "words": " ".join(k.text for k in kw if k.text and k.get(XML_LANG) in (None, local)).lower(),
                 "dev": (_text(dev, "name", lang) if dev is not None else "") or _text(node, "developer_name", lang),
                 "home": next((u.text for u in node.findall("url") if u.get("type") == "homepage"), "") or "",
@@ -169,7 +178,7 @@ def parse_dep11(stream, lang):
             "id": str(doc["ID"]), "pkg": doc.get("Package", ""), "name": str(pick(doc.get("Name"))),
             "orig": str((doc.get("Name") or {}).get("C") or pick(doc.get("Name"))),
             "summary": str(pick(doc.get("Summary"))), "desc": clean_html(str(pick(doc.get("Description")))), "icons": icons,
-            "words": " ".join(map(str, pick(words) or [])).lower(),
+            "cats": doc.get("Categories") or [], "words": " ".join(map(str, pick(words) or [])).lower(),
             "dev": str(pick((doc.get("Developer") or {}).get("name") or doc.get("DeveloperName"))),
             "home": (doc.get("Url") or {}).get("homepage", ""), "license": str(doc.get("ProjectLicense") or ""),
             "shots": shots[:6], "origin": origin})
@@ -274,7 +283,7 @@ class Catalog:
 
     def _new(self, key, comp):
         app = {k: comp.get(k, "") for k in ("name", "summary", "desc", "dev", "home", "license")}
-        app.update(key=key, id=comp["id"], words=comp["words"], shots=list(comp["shots"]),
+        app.update(key=key, id=comp["id"], cats=list(comp["cats"]), words=comp["words"], shots=list(comp["shots"]),
                    icons=[], origins={}, app=True)
         self.apps[key] = app
         app["orig"] = comp.get("orig") or app["name"]
@@ -323,6 +332,7 @@ class Catalog:
             app["icons"] += [i for i in icons if i not in app["icons"]]
             app["shots"] = app["shots"] or comp["shots"]
             app["desc"] = app["desc"] or comp["desc"]
+            app["cats"] = app["cats"] or list(comp["cats"])
         else:
             app = self._new(key, comp)
             app["icons"] = icons
@@ -431,7 +441,7 @@ class Catalog:
         extra = extra or {}
         return self.apps.setdefault(f"{backend}:{name}", {
             "key": f"{backend}:{name}", "id": "", "name": extra.get("title") or name, "summary": summary, "desc": "",
-            "dev": extra.get("dev", ""), "home": extra.get("url", ""), "license": "", "words": "", "shots": [],
+            "dev": extra.get("dev", ""), "home": extra.get("url", ""), "license": "", "cats": [], "words": "", "shots": [],
             "icons": [], "origins": {}, "app": bool(extra.get("icon"))})
 
     # ----- consulta -----
@@ -461,6 +471,14 @@ class Catalog:
                 scored.append((score, key))
         scored.sort(key=lambda s: -s[0])
         return [k for _, k in scored[:limit]]
+
+    def category(self, cid):
+        """Apps de una categoría: primero las que están en más orígenes y después por nombre."""
+        wanted = next((c[2] for c in CATEGORIES if c[0] == cid), set())
+        with self.lock:
+            found = [a for a in self.apps.values() if a["app"] and wanted & set(a["cats"])]
+        found.sort(key=lambda a: (-len(a["origins"]), a["name"].lower()))
+        return [a["key"] for a in found]
 
     def candidates(self, app):
         """Nombres de paquete probables de una app, del más al menos fiable."""

@@ -41,6 +41,18 @@ PageBase {
             }
         }
     }
+    Section {
+        title: Theme.t("Categorías")
+        visible: ceibo.ready
+        Flow {
+            width: parent.width
+            spacing: 8
+            Repeater {
+                model: ceibo.categories
+                Btn { required property var modelData; text: modelData.name; onClicked: win.go("category", { id: modelData.id }) }
+            }
+        }
+    }
     Repeater {
         model: page.rows
         Section {

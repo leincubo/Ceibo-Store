@@ -17,7 +17,7 @@ from . import __version__
 from .backends.deps import Missing
 from .backends.langs import LANGS, WARNING as LANG_WARNING
 from .core import filters, i18n, images
-from .core.catalog import Catalog
+from .core.catalog import CATEGORIES, Catalog
 from .core.i18n import _, tr
 from .core.jobs import Job, JobQueue
 from .core.sources import Sources
@@ -264,16 +264,19 @@ class Controller(QObject):
     def _installed_in(self, app):
         return [b for b, o in list(app["origins"].items()) if o["pkg"] in self._have.get(b, {})]
 
-    def _card(self, key):
+    def _active(self):
+        return {b.id for b in self.sources.active()}
+
+    def _card(self, key, active):
         app = self.catalog.apps[key]
-        active = {b.id for b in self.sources.active()}
         return {"key": key, "name": app["name"], "summary": app["summary"], "icons": self._icons(app),
                 "installed": bool(self._installed_in(app)), "dev": app["dev"],
                 "sources": [self.sources.items[b].name for b in list(app["origins"]) if b in active]}
 
     def _cards(self, keys):
         """Fichas de una lista. Si dos programas distintos se llaman igual, muestra también su paquete."""
-        cards = [self._card(k) for k in keys if k in self.catalog.apps]
+        active = self._active()             # una vez por lista: hay categorías con más de mil apps
+        cards = [self._card(k, active) for k in keys if k in self.catalog.apps]
         repeated = Counter(c["name"].lower() for c in cards)
         for card in cards:
             app = self.catalog.apps[card["key"]]
@@ -281,10 +284,9 @@ class Controller(QObject):
                 card["note"] = next(iter(app["origins"].values()), {}).get("pkg", "")
         return cards
 
-    def _visible(self, key):
+    def _visible(self, key, active=None):
         app = self.catalog.apps.get(key)
-        active = {b.id for b in self.sources.active()}
-        return bool(app) and bool(active & set(app["origins"]))
+        return bool(app) and bool((self._active() if active is None else active) & set(app["origins"]))
 
     ready = Property(bool, lambda s: s._ready, notify=readyChanged)
     version = Property(str, lambda s: __version__, constant=True)
@@ -325,10 +327,18 @@ class Controller(QObject):
             if key == "technical":
                 self.installedChanged.emit()
 
-    # ----- portada -----
+    # ----- portada y categorías -----
     @Slot(result="QVariantList")
     def home(self):
         return [{"title": _(t), "apps": self._cards([k for k in keys if self._visible(k)][:24])} for t, keys in self._home]
+
+    categories = Property("QVariantList", lambda s: [{"id": c[0], "name": _(c[1])} for c in CATEGORIES],
+                          notify=languageChanged)
+
+    @Slot(str, result="QVariantList")
+    def category(self, cid):
+        active = self._active()
+        return self._cards([k for k in self.catalog.category(cid) if self._visible(k, active)])
 
     # ----- búsqueda -----
     searching = Property(bool, lambda s: s._searching, notify=resultsChanged)
@@ -438,7 +448,7 @@ class Controller(QObject):
                                 "votes": origin.get("votes", -1), "outdated": origin.get("outdated", False)})
         order = {"system": 0, "universal": 1, "community": 2, "foreign": 3}
         origins.sort(key=lambda o: order[self.sources.group(self.sources.items[o["backend"]])])
-        return {**self._card(app["key"]), "desc": app["desc"] or f"<p>{html.escape(app['summary'])}</p>",
+        return {**self._card(app["key"], self._active()), "desc": app["desc"] or f"<p>{html.escape(app['summary'])}</p>",
                 "shots": [s for s in app["shots"] if s.startswith("https://")], "home": app["home"], "license": app["license"],
                 "origins": origins, "canOpen": bool(self._launcher(app))}
 
@@ -586,7 +596,7 @@ class Controller(QObject):
             summary = self.sources.items[bid]._names or {}
             self.catalog.apps[plain] = {
                 "key": plain, "id": "", "name": pkg, "summary": (summary.get(pkg) or ["", "", ""])[2], "desc": "", "dev": "",
-                "home": "", "license": "", "words": "", "shots": [], "icons": [], "app": False,
+                "home": "", "license": "", "cats": [], "words": "", "shots": [], "icons": [], "app": False,
                 "origins": {bid: {"pkg": pkg, "version": "", "repo": "", "summary": ""}}}
         return plain
 

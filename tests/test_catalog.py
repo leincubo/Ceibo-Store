@@ -9,7 +9,7 @@ from ceibo.core.system import System
 
 XML = b"""<components origin="d"><component type="desktop-application"><id>org.x.Foo.desktop</id><name>Foo</name>
 <name xml:lang="es">Fu</name><summary>S</summary><pkgname>foo</pkgname><description><p>Hi &lt;b&gt;</p><p xml:lang="es">Hola</p></description>
-<url type="homepage">https://foo.org</url><icon type="cached" width="64">foo.png</icon></component><component type="font"><id>f</id><name>F</name></component></components>"""
+<categories><category>Game</category><category>Qt</category></categories><url type="homepage">https://foo.org</url><icon type="cached" width="64">foo.png</icon></component><component type="font"><id>f</id><name>F</name></component></components>"""
 YML = b"""---
 File: DEP-11
 Origin: d
@@ -20,13 +20,14 @@ ID: org.x.Foo
 Package: foo
 Name: {C: Foo, es: Fu}
 Summary: {C: S}
+Categories: [Game, Qt]
 Description: {C: '<p>Hi <a href="x">l</a><script>bad</script></p>'}
 Icon: {remote: [{url: o/foo.png, width: 128}]}
 """
 
 
-def comp(cid, name, home="", pkg="", icon="x.png"):
-    return {"id": cid, "name": name, "summary": "s", "desc": "", "dev": "", "home": home, "license": "", "words": "",
+def comp(cid, name, home="", pkg="", icon="x.png", cats=()):
+    return {"id": cid, "name": name, "summary": "s", "desc": "", "dev": "", "home": home, "license": "", "cats": list(cats), "words": "",
             "shots": [], "icons": [[128, "cached", icon]], "pkg": pkg, "origin": "o"}
 
 
@@ -35,6 +36,7 @@ class Parse(unittest.TestCase):
         rows = parse_xml(io.BytesIO(XML), "es")
         self.assertEqual(len(rows), 1)
         self.assertEqual((rows[0]["name"], rows[0]["desc"], rows[0]["home"]), ("Fu", "<p>Hola</p>", "https://foo.org"))
+        self.assertEqual(rows[0]["cats"], ["Game", "Qt"])
         self.assertEqual(parse_xml(io.BytesIO(XML), "fr")[0]["desc"], "<p>Hi &lt;b&gt;</p>")
 
     def test_description_repeated_per_language(self):
@@ -63,6 +65,7 @@ class Parse(unittest.TestCase):
     def test_dep11(self):
         row = parse_dep11(io.BytesIO(YML), "es")[0]
         self.assertEqual((row["name"], row["pkg"], row["icons"][0][2]), ("Fu", "foo", "https://m.org/pool/o/foo.png"))
+        self.assertEqual(row["cats"], ["Game", "Qt"])
         self.assertNotIn("<script", row["desc"])
         self.assertNotIn("<a", row["desc"])
 
@@ -139,6 +142,17 @@ class Merge(unittest.TestCase):
             self.c.add_pkg("aur", Pkg(name, "1", "x", "AUR", {"votes": votes}))
         self.assertEqual(self.c.apps["com.visualstudio.code"]["origins"]["aur"]["pkg"], "visual-studio-code-bin")
         self.assertIn("aur:code-git", self.c.apps)
+
+    def test_categories(self):
+        self.c._add_flathub(comp("g.a.Zeta", "Zeta", cats=["Game"]))
+        self.c._add_flathub(comp("g.a.Alfa", "Alfa", cats=["Game", "Education"]))
+        self.c._add_distro(comp("g.a.Zeta", "Zeta", pkg="zeta", cats=["Game"]), "pacman", Path("/"))
+        self.c._add_distro(comp("x.y.Editor", "Editor", pkg="editor", cats=["Utility"]), "pacman", Path("/"))
+        self.c.add_pkg("aur", Pkg("raro-git", "1", "x"))
+        self.assertEqual(self.c.category("juegos"), ["g.a.zeta", "g.a.alfa"])      # la que está en más orígenes, primero
+        self.assertEqual(self.c.category("educacion"), ["g.a.alfa"])
+        self.assertEqual(self.c.category("utilidades"), ["x.y.editor"])             # Flathub no la traía; la distro sí
+        self.assertEqual(self.c.category("inventada"), [])
 
     def test_unknown_is_technical(self):
         key = self.c.add_pkg("pacman", Pkg("libfoo", "1", "lib"))

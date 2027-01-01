@@ -20,7 +20,7 @@ ApplicationWindow {
     LayoutMirroring.enabled: Theme.rtl
     LayoutMirroring.childrenInherit: true
 
-    readonly property var files: ({ home: "HomePage", search: "SearchPage", app: "DetailPage", installed: "InstalledPage", updates: "UpdatesPage", lang: "LangPage", appimage: "FilePage", files: "FilePage", script: "ScriptPage", sources: "SourcesPage", settings: "SettingsPage" })
+    readonly property var files: ({ home: "HomePage", category: "CategoryPage", search: "SearchPage", app: "DetailPage", installed: "InstalledPage", updates: "UpdatesPage", lang: "LangPage", appimage: "FilePage", files: "FilePage", script: "ScriptPage", sources: "SourcesPage", settings: "SettingsPage" })
 
     function go(name, value) {
         if (name === page && JSON.stringify(value || {}) === JSON.stringify(arg || {})) return
@@ -30,7 +30,7 @@ ApplicationWindow {
     }
     function open(name, value) { arg = value || {}; page = name; load() }
     function load() {
-        var props = page === "lang" ? { arg: arg } : page === "appimage" || page === "files" ? { arg: { mode: page } } : {}
+        var props = page === "lang" || page === "category" ? { arg: arg } : page === "appimage" || page === "files" ? { arg: { mode: page } } : {}
         view.setSource(files[page] + ".qml", props)
     }
     function here() { return { page: page, arg: arg, query: ceibo.query } }
@@ -107,7 +107,7 @@ ApplicationWindow {
                     width: side.width - start * 2
                     spacing: Theme.mac ? 2 : 1
                     component Head: T { visible: Theme.mac; width: parent.width; rightPadding: 10; soft: true; font.pixelSize: 11; font.weight: Font.DemiBold; leftPadding: 10; topPadding: 14; bottomPadding: 4 }
-                    NavItem { glyph: "home"; label: Theme.t("Explorar"); current: win.page === "home"; onChosen: win.go("home") }
+                    NavItem { glyph: "home"; label: Theme.t("Explorar"); current: win.page === "home" || win.page === "category"; onChosen: win.go("home") }
                     NavItem { glyph: "apps"; label: Theme.t("Instaladas"); current: win.page === "installed"; onChosen: win.go("installed") }
                     NavItem { glyph: "update"; label: Theme.t("Actualizaciones"); shortLabel: Theme.t("Actualizar"); badge: ceibo.updates.length; current: win.page === "updates"; onChosen: win.go("updates") }
                     Head { text: Theme.t("INSTALAR POR TU CUENTA") }
@@ -144,7 +144,7 @@ ApplicationWindow {
             height: side.height
             color: Theme.page
             radius: Theme.mac ? 0 : 8
-            Btn { id: backBtn; visible: win.trail.length > 0 && win.page === "app"; anchors.left: parent.left; anchors.leftMargin: Theme.pad - 10 + (view.item && view.item.offset || 0); y: 12; flatLook: true; glyph: "back"; text: Theme.t("Volver"); onClicked: win.back() }
+            Btn { id: backBtn; visible: win.trail.length > 0 && (win.page === "app" || win.page === "category"); anchors.left: parent.left; anchors.leftMargin: Theme.pad - 10 + (view.item && view.item.offset || 0); y: 12; flatLook: true; glyph: "back"; text: Theme.t("Volver"); onClicked: win.back() }
             Loader { id: view; anchors.fill: parent; anchors.topMargin: backBtn.visible ? 40 : 0 }
         }
         JobDock { id: dock; width: parent.width; anchors.bottom: parent.bottom; onTerminal: (job) => term.show(job) }
